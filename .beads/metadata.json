@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "cellgemma",
+  "project_id": "27b1bbe9-5923-4b9a-8d5c-50b395a51a4e"
+}
