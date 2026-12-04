@@ -49,13 +49,22 @@ Follow this runbook strictly. Do not improvise prompt templates, chemical SMILES
    - Installed versions of `transformers`, `accelerate`, `huggingface_hub`.
    - **Secrets hygiene:** Do **not** rely on `google.colab.userdata.get("HF_TOKEN")` succeeding over MCP—it commonly raises `TimeoutException` when triggered remotely. Wrap it in `try/except`; `google/cellgemma-e4b` is Apache 2.0 ungated and downloads without a token (though unauthenticated downloads may throttle if repeated across multiple fresh VMs).
 
-### Phase B — Select Precision & Load Model
-| Hardware / Runtime | Memory / VRAM | Recommended Load Config | Measured Peak Memory | Measured Decode Speed |
+### Phase B — Select Precision, Backend & Run Mode
+| Hardware / Runtime | Memory / VRAM | Recommended Load Config | Measured Peak Memory | Measured Speed |
 | :--- | :--- | :--- | :--- | :--- |
-| **Apple Silicon (16 GB+ Mac, Local `mlx-lm`)** | 16–32+ GB unified | **MLX 8-bit (`g64`, `7.68 GiB` disk)** | `8.31 GiB` phys (`8.48 GiB` MLX) | `~18.9 tok/s` (M5; L4-equivalent `ρ=0.996–0.998`) |
+| **Apple Silicon (32–64 GB Mac, `cellgemma-mlx-tuned`)** | 32–64 GB unified | **Lossless `bfloat16` (`+ compact_vocab=True`)** | `16.0` (`B=1`) / `19.0 GiB` (`10×`) phys | `~24.6 tok/s` (`B=1`) / **`161.2 tok/s` (`10×` on M5; `386 tok/s` on M3 Max)** |
+| **Apple Silicon (16 GB Mac, Local `mlx-lm`)** | 16+ GB unified | **MLX 8-bit (`g64`, `7.68 GiB` disk)** | `8.31 GiB` phys (`8.48 GiB` MLX) | `~18.9 tok/s` (M5; L4-equivalent `ρ=0.996–0.998`) |
 | **Apple Silicon (8 GB Mac, Local `mlx-lm`)** | 8+ GB unified | **MLX 4-bit (`g64`, `4.08 GiB` disk)** | `4.70 GiB` phys (`4.88 GiB` MLX) | `~31.7 tok/s` (M5; `+GENE` top-10 drift `3/10`) |
 | **Colab L4 / A100** | 22–80 GB VRAM | Native `dtype=torch.bfloat16` | `15.15 GB` VRAM (`14.40 GB` load) | `~10.3 tok/s` (L4) |
 | **Colab T4 (Free)** | 15 GB VRAM | 4-bit NF4 (`bnb_4bit_compute_dtype=torch.bfloat16`, `dtype=torch.bfloat16`) | `10.86 GB` VRAM (`8.92 GB` load) | `~5.2 tok/s` |
+
+#### Run-Mode Protocol (Exploratory `n=1` vs. Replicate Consensus `n=5–10`)
+Choose the run mode explicitly based on the scientific stakes before generating:
+
+| Run Mode | Replicates & Sampling | When to Use | Best Backend & Typical Time (`1,024` tok) | Required Reporting |
+| :--- | :--- | :--- | :--- | :--- |
+| **Exploratory / Triage (`n = 1`)** | `1` pass (`T=0.7`, or `T=0.0` greedy for deterministic parity) | Prompt sanity checks, mechanism previews, initial broad compound triage | Colab L4 (`~100s`), M5 MLX 8-bit (`~55s`), or `cellgemma-mlx-tuned` (`~42s`) | **Must label outputs as *unreplicated / exploratory*** in Phase E |
+| **Lead-Hit Consensus (`n = 5–10`)** | `5–10` stochastic passes (`T=0.7`, distinct seeds) | Prioritizing candidate targets, biomarkers, or high-confidence Enrichr pathway claims | **`cellgemma-mlx-tuned` on 32–64 GB Mac (`63.5s` on M5 / `26.5s` on M3 Max)**; M5 MLX 8-bit (`~9.1 min` seq); Colab L4 (`~16.4 min` across multiple cells) | Report **mean & std `predicted_lfc`** + **gene recurrence frequency** (`>= 50%` across replicates) |
 
 - Note for Local Apple Silicon (`mlx-lm >= 0.31.3`): Always encode the exact Gemma 4 raw turn wrapper with `add_special_tokens=False` and pass raw token IDs (`prompt=prompt_ids`) to `mlx_lm.stream_generate` (registering `<turn|>` via `tokenizer.add_eos_token("<turn|>")`). Never apply a chat template or `<|think|>` tokens. MLX 8-bit completes full `max_new_tokens=8192` runs (`4,096` DEGs) in `~7.6 min` on M5 with zero cloud timeouts.
 - Note for T4 users: 4-bit NF4 preserves strong overall directionality (`-GENE` Top-50 Jaccard `0.852`, Spearman ρ `0.934` vs. L4 `bfloat16`), but shows noticeable `+GENE` top-10 rank drift (Jaccard `0.250`). Recommend L4 `bfloat16` or local MLX 8-bit for ranking top hits.
@@ -79,8 +88,8 @@ Follow this runbook strictly. Do not improvise prompt templates, chemical SMILES
 
 ### Phase E — Present Findings & Close Safely
 Every analysis report delivered to the user must include:
-1. **Experimental Context:** GPU, precision mode, dataset/decoder, control cell ID, `max_new_tokens`, sampling parameters, and exact wall-clock/VRAM metrics.
-2. **Quantitative Results:** Top upregulated/downregulated Stage 1 residual genes and Stage 2 `predicted_lfc` values (plus pairwise comparison metrics for multi-perturbation screens).
+1. **Experimental Context:** Hardware/GPU, precision mode, dataset/decoder, control cell ID, `max_new_tokens`, run mode (`n=1` exploratory vs. `n=5–10` replicate consensus), sampling parameters, and exact wall-clock/memory metrics.
+2. **Quantitative Results:** Top upregulated/downregulated Stage 1 residual genes and Stage 2 `predicted_lfc` values (plus mean/std LFC and gene recurrence frequency for consensus runs, or an explicit **unreplicated / exploratory** badge for `n=1` runs).
 3. **Grounded Pathway Summary:** Enriched terms with library name, overlap ratio, and adjusted p-value directly from Enrichr (never ungrounded gene stories).
 4. **Mandatory Research Caveat:** State clearly that predictions are *in silico* statistical hypotheses derived from perturbation training corpora and require wet-lab validation; never for clinical or medical use.
 5. **Compute-Unit Safety Reminder:** Prompt the user to disconnect the Colab GPU runtime (`Runtime -> Disconnect and delete runtime`) once done.

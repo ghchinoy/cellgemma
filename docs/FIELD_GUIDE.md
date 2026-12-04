@@ -131,7 +131,9 @@ Because upstream only measured M3 Max (64 GB), we benchmarked `chrispatil/cellge
 | **`B=8 × 1,024` tok (`8,192` tok, `T=0.7`)** | `69.65s` / **`58.33s`** *(compact)* | `117.6` / **`140.4 tok/s`** | `15.53` / `18.0 GiB` | `511/511` (`100%`) sign accepts |
 | **`B=10 × 1,024` tok (`10,240` tok, `T=0.7`)** | `72.02s` / **`63.53s`** *(compact)* | `142.2` / **`161.2 tok/s`** | `15.77` / **`19.0 GiB`** | **Runs comfortably on 32 GB Macs (`15.6×` vs. stock M5 BF16)!** |
 
-**Takeaway by Mac RAM tier:**
+**Takeaway by Mac RAM tier & Cloud vs. Local Speed:**
+- **`10 × 1,024`-token consensus wall time across platforms:** `~16.4 min` on Cloud Colab L4 (`bfloat16`, sequential) → `~9.1 min` on M5 stock `mlx-lm` 8-bit → **`63.5s` on 32 GB Apple M5** with `cellgemma-mlx-tuned` (`19.0 GiB` phys RAM, **~15.5× faster than Colab L4** at `$0` cloud cost) → `26.5s` on 64 GB M3 Max.
+- **Bandwidth-scaling rule of thumb:** Base M5 has `0.38×` the memory bandwidth of M3 Max (`~153` vs. `400 GB/s`) yet achieves `0.42×` of M3 Max's `10×` throughput (`161.2` vs. `386.2 tok/s`), showing Chris's Metal kernels scale cleanly with memory bandwidth across Apple Silicon tiers.
 - **8–16 GB Macs:** Use stock `mlx-lm` **8-bit (`8.31 GiB` phys, `18.9 tok/s`)** or **4-bit (`4.70 GiB` phys, `31.7 tok/s`)**.
 - **32–64 GB Macs:** **`chrispatil/cellgemma-mlx-tuned`** runs **full lossless `bfloat16`** faster than stock 8-bit even at `B=1` (`20.8s` vs. `30.5s` for 512 tokens) and completes **10× 1,024-token consensus replicates in `63.5 seconds` (`19.0 GiB` phys RAM)** on a 32 GB M5!
 
