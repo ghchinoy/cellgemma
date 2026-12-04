@@ -22,7 +22,10 @@ flowchart LR
 ### Why Two Stages (and What "Residual" Means)
 In almost any high-throughput perturbation screen, many genes move in the same generic direction regardless of which drug or guide RNA you apply (cell-cycle slowdown, ribosomal/translation shifts, generic stress). CellGemma splits the response in two:
 
-$$\text{predicted\_lfc} = \underbrace{\text{mean\_global\_delta}}_{\text{shared across the whole dataset}} + \underbrace{\text{residual\_delta}}_{\text{specific to YOUR perturbation}}$$
+```text
+predicted_lfc  =  mean_global_delta                  +  residual_delta
+                  (shared across the whole dataset)     (specific to YOUR perturbation)
+```
 
 - **Stage 1 (`google/cellgemma-e4b`)** predicts only the **perturbation-specific residual** as an interleaved ranked list (`+H1-0 -MDM2 +AREG -CA12 ...`), ordered from **largest predicted shift downward**.
 - **Stage 2 (`ExpressionDecoder`)** is a tiny (~12 KB), dataset-specific neural network that converts that ranked gene list + your control expression into continuous post-perturbation expression and log-fold change (`predicted_lfc`) across all ~18,000–20,000 genes in a few milliseconds.
