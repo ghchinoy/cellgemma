@@ -96,3 +96,57 @@ def reconstruct(text: str, genes: list[str], ctrl_expr: np.ndarray, baseline: np
     predicted_lfc = predicted_expr - ctrl_expr
     return predicted_expr, predicted_lfc, residual_vec
 ```
+
+---
+
+## 3. Pure-NumPy `ExpressionDecoder` (Zero PyTorch Dependency)
+
+On Apple Silicon (`mlx-lm`) or lightweight CPU environments where PyTorch is not installed, Stage 2 reconstruction runs in **~4.6 ms** using only `numpy` and `safetensors`—verified to **`max_abs_diff = 3.53e-07`** (float32 machine epsilon) against the Colab PyTorch reference CSV (`examples/outputs/rung2_panobinostat_top_degs.csv`):
+
+```python
+import json
+import numpy as np
+from huggingface_hub import hf_hub_download
+from safetensors.numpy import load_file
+
+MODEL_ID = "google/cellgemma-e4b"
+
+def load_decoder_numpy(name: str, token: str | None = None):
+    weights = load_file(hf_hub_download(MODEL_ID, f"decoders/{name}/model.safetensors", token=token))
+    mean_deltas = json.loads(
+        open(hf_hub_download(MODEL_ID, f"decoders/{name}/mean_delta_global.json", token=token)).read()
+    )
+    return weights, mean_deltas
+
+def decoder_forward_numpy(
+    weights: dict[str, np.ndarray],
+    features: np.ndarray,
+    ctrl_vals: np.ndarray,
+    max_exp_arg: float = 88.0,
+) -> np.ndarray:
+    eps = np.float32(1e-6)
+    ctrl = ctrl_vals.astype(np.float32).reshape(-1, 1)
+    x = np.concatenate([features.astype(np.float32), ctrl], axis=1)
+    # BatchNorm1d in eval mode (PyTorch default eps=1e-5)
+    mean = weights["bn0.running_mean"].astype(np.float32)
+    var = weights["bn0.running_var"].astype(np.float32)
+    gamma = weights["bn0.weight"].astype(np.float32)
+    beta = weights["bn0.bias"].astype(np.float32)
+    x = (x - mean) / np.sqrt(var + np.float32(1e-5)) * gamma + beta
+    # Linear layers only (ndim == 2; skips mlp.0 which aliases bn0)
+    linear_idxs = sorted({
+        int(k.split(".")[1])
+        for k, v in weights.items()
+        if k.startswith("mlp.") and k.endswith(".weight") and v.ndim == 2
+    })
+    for pos, idx in enumerate(linear_idxs):
+        w = weights[f"mlp.{idx}.weight"].astype(np.float32)
+        b = weights[f"mlp.{idx}.bias"].astype(np.float32)
+        x = x @ w.T + b
+        if pos < len(linear_idxs) - 1:
+            x = np.maximum(x, np.float32(0.0))
+    ctrl_safe = ctrl - np.where(x >= 0, eps, -eps)
+    exp_term = np.minimum(x / ctrl_safe, np.float32(max_exp_arg))
+    neg_delta = ctrl_safe * (np.exp(exp_term) - np.float32(1.0))
+    return (np.where(x > 0, x, neg_delta) + eps).reshape(-1)
+```

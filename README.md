@@ -4,10 +4,23 @@ A hands-on, empirically verified repository for running Google DeepMind's open b
 
 ---
 
+## New to CellGemma? Choose Your Path
+
+| Starting Point | Best For | Where to Go |
+| :--- | :--- | :--- |
+| **Biologist / First-Time Researcher** | Understanding two-stage residual DEGs, picking the right decoder, preprocessing your own `.h5ad` data, and running replicate consensus | [**Biologist's Start-Here Guide**](docs/BIOLOGIST_START_HERE.md) · [Zero-Code HF Space](https://huggingface.co/spaces/google/cellgemma) |
+| **Cloud GPU (Zero Local Setup)** | Running a 4-drug screen + CRISPR knockdown + Enrichr grounding in Google Colab (`L4` or free-tier `T4`) | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) |
+| **Local Apple Silicon (16–32 GB Mac, `$0` Cloud)** | Keeping unpublished data private at `18.9 tok/s` (`8.3 GiB` RAM, L4-equivalent `ρ=0.996–0.998`) | [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py) · [Local MLX Benchmarks](docs/FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp) |
+| **High-Throughput Local Screening (64 GB Mac)** | Batched 10× replicate consensus (`29.9s`) and 100-compound screens in lossless `bfloat16` | [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned) *(community companion)* |
+| **AI-Agent-Assisted Screening** | Driving Colab or local MLX with strict prompt/SMILES/Enrichr guardrails via an MCP coding agent | [`skills/cellgemma-analyst/SKILL.md`](skills/cellgemma-analyst/SKILL.md) |
+
+---
+
 ## What's Inside
 
 | Artifact | Path | Purpose |
 | :--- | :--- | :--- |
+| **Biologist's Start-Here Guide** | [`docs/BIOLOGIST_START_HERE.md`](docs/BIOLOGIST_START_HERE.md) | Plain-English two-stage mental model, Experiment → Decoder & realistic accuracy matrix, `AnnData (.h5ad)` preprocessing cookbook, and `T=0.7` replicate consensus guide. |
 | **Field Guide & Run Log** | [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Real observed Colab L4/T4 vs. Apple Silicon M5 (MLX) benchmarks, 8 `colab-mcp` Session Proxy friction points & fixes, the T4 `float16` collapse trap, L4 static-cache overhead, and Rungs 1–3 + CRISPR walkthroughs. |
 | **Runnable Colab Notebook** | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) | Self-contained 3-rung notebook (Stage 1 smoke test → Stage 2 `ExpressionDecoder` LFC → 4-drug virtual screen + Enrichr pathway grounding, plus a bonus `k562` CRISPR `MYC` knockdown cell) with auto L4/T4 precision config. |
 | **Local Apple Silicon Harness** | [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py) | Reproducible `mlx-lm` benchmark & L4-BF16 fidelity diff script for Apple Silicon (`BF16`, `8-bit`, `4-bit`, plus full `8,192`-token probes). |
