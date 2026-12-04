@@ -23,10 +23,10 @@
 
 ```text
 cellgemma/
-├── PLAN.md                                    # This execution blueprint
 ├── README.md                                  # Concise landing page, quickstart, L4 vs. T4 summary table
-├── AGENTS.md                                  # Thin pointer loading skills/cellgemma-analyst/SKILL.md
+├── AGENTS.md                                  # Workspace agent instructions & skill pointer
 ├── docs/
+│   ├── PLAN.md                                # This execution blueprint
 │   └── FIELD_GUIDE.md                         # Full run log: colab-mcp setup, timings, gotchas, Rungs 1–3
 ├── notebooks/
 │   └── cellgemma_hello_world.ipynb            # Verified top-to-bottom Colab notebook
