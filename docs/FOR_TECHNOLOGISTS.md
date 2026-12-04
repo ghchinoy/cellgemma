@@ -87,7 +87,7 @@ The cleanest integration between our engineering layer and a biologist's bench w
 1. **`ranked_degs.csv` / `.tsv`:** `gene, direction, mean_lfc, std_lfc, residual_delta, recurrence_freq, baseline_expr, predicted_expr` — opens directly in **Excel, Prism, Spotfire, or Benchling**.
 2. **`pathway_enrichment.csv`:** Enrichr `MSigDB_Hallmark` and `GO_Biological_Process` terms (`term, overlap, adj_p_value, genes`) — drops straight into lab-meeting slides.
 3. **`predicted.h5ad` (`AnnData`):** Predicted post-perturbation expression matrix for bioinformaticians loading CellGemma outputs into **Scanpy / Seurat / CellxGene** alongside real sequencing runs.
-4. **Self-Contained Offline HTML Reports:** Single-file interactive views (volcano/scatter/waterfall plots + CSV export) that scientists can double-click locally or attach to Benchling without uploading proprietary data to a cloud server.
+4. **Self-Contained Offline HTML Reports ([`scripts/render_report.py`](../scripts/render_report.py)):** Single-file interactive views (Waterfall/Scatter/Residual-vs-LFC SVG charts, gene search, LFC slider, 4-drug heatmap, Enrichr pathways, and one-click CSV/TSV export) that scientists can double-click locally or attach to Benchling/eLabFTW without uploading proprietary data to a cloud server—see the committed [`57 KB` sample report](../examples/outputs/cellgemma_sample_report.html).
 
 ---
 

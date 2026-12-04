@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellGemma Sample Report: Panobinostat &amp; 4-Drug Virtual Screen (Tahoe Cell 0)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --primary: #1d4ed8;
+    --up: #dc2626;
+    --up-soft: #fef2f2;
+    --down: #2563eb;
+    --down-soft: #eff6ff;
+    --warn-bg: #fffbeb;
+    --warn-border: #d97706;
+    --warn-text: #92400e;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #60a5fa;
+    --up: #f87171;
+    --up-soft: #3b171b;
+    --down: #60a5fa;
+    --down-soft: #172554;
+    --warn-bg: #2e2009;
+    --warn-border: #f59e0b;
+    --warn-text: #fde68a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text);
+    line-height: 1.5; font-size: 14px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 18px 48px; }
+  .caveat {
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    border-left: 4px solid var(--warn-border); color: var(--warn-text);
+    padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px;
+  }
+  header {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; display: flex; flex-wrap: wrap; justify-content: space-between;
+    gap: 14px; align-items: center; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .badge-up { color: var(--up); background: var(--up-soft); border-color: transparent; }
+  .badge-down { color: var(--down); background: var(--down-soft); border-color: transparent; }
+  .badge-mode { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-border); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); padding: 6px 11px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+  }
+  button:hover { border-color: var(--primary); }
+  button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  input[type="search"], select {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 12.5px;
+  }
+  .slider-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  svg { width: 100%; height: auto; display: block; }
+  .inspector-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .kv-box { background: var(--surface-2); border-radius: 6px; padding: 8px 10px; }
+  .kv-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kv-val { font-family: var(--mono); font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .decomp-bar { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; margin: 4px 0; }
+  .decomp-track { flex: 1; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .decomp-fill { height: 100%; border-radius: 99px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); cursor: pointer; user-select: none; }
+  tr.clickable:hover { background: var(--surface-2); cursor: pointer; }
+  tr.selected { background: var(--down-soft); }
+  .mono { font-family: var(--mono); }
+  .table-scroll { max-height: 310px; overflow-y: auto; }
+  .heatmap-table td { text-align: center; font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+  .heatmap-table td:first-child { text-align: left; background: transparent !important; color: var(--text) !important; }
+  .pathway-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .pathway-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; }
+  .pathway-bar-bg { height: 7px; background: var(--surface-2); border-radius: 99px; margin: 5px 0; overflow: hidden; }
+  .pathway-bar-fg { height: 100%; border-radius: 99px; }
+  .gene-pill {
+    display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 6px;
+    margin: 2px 3px 0 0; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
+  pre.tokens {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
+    word-break: break-word; max-height: 220px; overflow-y: auto;
+  }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="caveat">
+    <strong>Research Use Only — In Silico Hypothesis:</strong> Predictions from Google DeepMind's
+    <code>google/cellgemma-e4b</code> are statistical hypotheses requiring independent wet-lab validation.
+    Do not use for clinical diagnosis or patient care. Works 100% offline — zero data leaves this browser.
+  </div>
+
+  <header>
+    <div>
+      <h1 id="report-title">CellGemma Sample Report: Panobinostat &amp; 4-Drug Virtual Screen (Tahoe Cell 0)</h1>
+      <div class="meta" id="report-meta"></div>
+    </div>
+    <div class="actions">
+      <span class="badge badge-up" id="pill-up">↑ — UP</span>
+      <span class="badge badge-down" id="pill-down">↓ — DOWN</span>
+      <button type="button" id="btn-csv">Download CSV</button>
+      <button type="button" id="btn-tsv">Download TSV</button>
+      <button type="button" id="btn-theme">Dark Mode</button>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <section class="card" style="margin-bottom:0">
+      <h2>
+        <span>Interactive Perturbation Chart</span>
+        <span style="display:flex;gap:6px">
+          <button type="button" class="mode-btn active" data-mode="waterfall">Waterfall</button>
+          <button type="button" class="mode-btn" data-mode="scatter">Control vs. Predicted</button>
+          <button type="button" class="mode-btn" data-mode="residual">Residual vs. LFC</button>
+        </span>
+      </h2>
+      <div class="toolbar">
+        <input type="search" id="gene-search" placeholder="Search HGNC gene (e.g. H1-0, MDM2)..." aria-label="Search HGNC gene">
+        <label class="slider-wrap">
+          |LFC| &ge; <span id="lfc-val" class="mono">0.00</span>
+          <input type="range" id="lfc-slider" min="0" max="0.35" step="0.01" value="0">
+        </label>
+        <span class="note" id="filter-count" style="margin:0"></span>
+      </div>
+      <div id="chart-container"></div>
+    </section>
+
+    <section class="card" style="margin-bottom:0">
+      <h2><span>Stage 1 → Stage 2 Gene Inspector</span><span class="badge" id="insp-dir">—</span></h2>
+      <div id="inspector-body"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2><span>Ranked Differentially Expressed Genes (Click Row to Inspect)</span></h2>
+    <div class="table-scroll">
+      <table id="deg-table">
+        <thead>
+          <tr>
+            <th data-sort="gene">Gene</th>
+            <th data-sort="direction">Dir</th>
+            <th data-sort="predicted_lfc">Predicted LFC</th>
+            <th data-sort="residual_delta">Residual Δ</th>
+            <th data-sort="ctrl_expr">Control Expr</th>
+            <th data-sort="mean_global_baseline">Mean Baseline</th>
+            <th data-sort="predicted_expr">Predicted Expr</th>
+          </tr>
+        </thead>
+        <tbody id="deg-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="heatmap-card" style="display:none">
+    <h2><span>Multi-Drug Virtual Screen Signature Heatmap (Predicted LFC)</span></h2>
+    <p class="note" style="margin-top:0">
+      <strong>Avoiding the <code>mean_global_delta</code> trap:</strong> Distinct drugs share the same dataset-wide
+      mean-shift baseline, which inflates genome-wide LFC correlation even when Stage 1 drug-specific residual
+      <code>+GENE</code> Jaccard overlap is near zero (e.g., <code>0.031</code> for Panobinostat vs. Trametinib/Bortezomib/Doxorubicin).
+    </p>
+    <div id="heatmap-wrap" style="overflow-x:auto"></div>
+  </section>
+
+  <section class="card" id="enrichment-card" style="display:none">
+    <h2>
+      <span>Programmatic Pathway Grounding (Enrichr)</span>
+      <span style="display:flex;gap:8px">
+        <select id="enr-drug" aria-label="Filter enrichment by drug"></select>
+        <select id="enr-dir" aria-label="Filter enrichment by direction">
+          <option value="all">All directions</option>
+          <option value="up">Upregulated (+)</option>
+          <option value="down">Downregulated (-)</option>
+        </select>
+      </span>
+    </h2>
+    <div id="enrichment-list"></div>
+  </section>
+
+  <section class="card" id="tokens-card" style="display:none">
+    <details>
+      <summary>Inspect Raw Stage 1 Emitted Residual Gene Tokens (Transparency Drawer)</summary>
+      <p class="note" id="tokens-meta"></p>
+      <pre class="tokens" id="tokens-box"></pre>
+    </details>
+  </section>
+</div>
+
+<script id="cellgemma-data" type="application/json">{"meta":{"run_mode":"Exploratory (n=1, unreplicated)","model_id":"google/cellgemma-e4b","dataset":"tahoe","cell_id":"95_006_105-lib_1873","perturbation_summary":"Panobinostat"},"degs":[{"gene":"MYH9","ctrl_expr":0.4255,"mean_global_baseline":0.5675,"residual_delta":0.1727,"predicted_expr":0.7402,"predicted_lfc":0.3147,"direction":"up"},{"gene":"HSP90AA1","ctrl_expr":0.3212,"mean_global_baseline":0.4028,"residual_delta":0.1977,"predicted_expr":0.6005,"predicted_lfc":0.2793,"direction":"up"},{"gene":"HSPA8","ctrl_expr":0.1411,"mean_global_baseline":0.2551,"residual_delta":0.1043,"predicted_expr":0.3595,"predicted_lfc":0.2184,"direction":"up"},{"gene":"AREG","ctrl_expr":0.073,"mean_global_baseline":0.0969,"residual_delta":0.1912,"predicted_expr":0.2881,"predicted_lfc":0.215,"direction":"up"},{"gene":"ARL6IP1","ctrl_expr":0.3747,"mean_global_baseline":0.3955,"residual_delta":0.1894,"predicted_expr":0.5848,"predicted_lfc":0.2101,"direction":"up"},{"gene":"NCL","ctrl_expr":0.4971,"mean_global_baseline":0.621,"residual_delta":0.085,"predicted_expr":0.7059,"predicted_lfc":0.2088,"direction":"up"},{"gene":"PLEC","ctrl_expr":0.3212,"mean_global_baseline":0.3983,"residual_delta":0.1293,"predicted_expr":0.5276,"predicted_lfc":0.2063,"direction":"up"},{"gene":"MKI67","ctrl_expr":0.2048,"mean_global_baseline":0.2257,"residual_delta":0.1725,"predicted_expr":0.3982,"predicted_lfc":0.1933,"direction":"up"},{"gene":"EXT1","ctrl_expr":0.6467,"mean_global_baseline":0.6415,"residual_delta":0.1963,"predicted_expr":0.8378,"predicted_lfc":0.1911,"direction":"up"},{"gene":"H3-3B","ctrl_expr":0.3212,"mean_global_baseline":0.3137,"residual_delta":0.1977,"predicted_expr":0.5114,"predicted_lfc":0.1902,"direction":"up"},{"gene":"H1-0","ctrl_expr":0.1411,"mean_global_baseline":0.1311,"residual_delta":0.1976,"predicted_expr":0.3287,"predicted_lfc":0.1876,"direction":"up"},{"gene":"TOP2A","ctrl_expr":0.3483,"mean_global_baseline":0.3715,"residual_delta":0.1593,"predicted_expr":0.5308,"predicted_lfc":0.1825,"direction":"up"},{"gene":"DHRS2","ctrl_expr":0.0,"mean_global_baseline":0.0072,"residual_delta":0.1728,"predicted_expr":0.18,"predicted_lfc":0.18,"direction":"up"},{"gene":"CALM2","ctrl_expr":0.2352,"mean_global_baseline":0.2682,"residual_delta":0.1435,"predicted_expr":0.4118,"predicted_lfc":0.1765,"direction":"up"},{"gene":"TPM3","ctrl_expr":0.2352,"mean_global_baseline":0.3195,"residual_delta":0.0872,"predicted_expr":0.4067,"predicted_lfc":0.1715,"direction":"up"},{"gene":"DDX5","ctrl_expr":0.1735,"mean_global_baseline":0.1996,"residual_delta":0.1443,"predicted_expr":0.344,"predicted_lfc":0.1705,"direction":"up"},{"gene":"JPT1","ctrl_expr":0.073,"mean_global_baseline":0.0816,"residual_delta":0.1612,"predicted_expr":0.2428,"predicted_lfc":0.1697,"direction":"up"},{"gene":"ZSWIM6","ctrl_expr":0.5853,"mean_global_baseline":0.577,"residual_delta":0.1773,"predicted_expr":0.7544,"predicted_lfc":0.169,"direction":"up"},{"gene":"APLP2","ctrl_expr":0.4004,"mean_global_baseline":0.4681,"residual_delta":0.1002,"predicted_expr":0.5683,"predicted_lfc":0.1678,"direction":"up"},{"gene":"RRM2","ctrl_expr":0.0372,"mean_global_baseline":0.0451,"residual_delta":0.1561,"predicted_expr":0.2012,"predicted_lfc":0.164,"direction":"up"},{"gene":"SQSTM1","ctrl_expr":0.4971,"mean_global_baseline":0.5455,"residual_delta":0.1082,"predicted_expr":0.6538,"predicted_lfc":0.1566,"direction":"up"},{"gene":"CENPF","ctrl_expr":0.1735,"mean_global_baseline":0.1959,"residual_delta":0.1326,"predicted_expr":0.3285,"predicted_lfc":0.1551,"direction":"up"},{"gene":"CALM1","ctrl_expr":0.2048,"mean_global_baseline":0.2102,"residual_delta":0.1485,"predicted_expr":0.3587,"predicted_lfc":0.1539,"direction":"up"},{"gene":"SMC1A","ctrl_expr":0.2048,"mean_global_baseline":0.2374,"residual_delta":0.1188,"predicted_expr":0.3563,"predicted_lfc":0.1514,"direction":"up"},{"gene":"PPP1R15A","ctrl_expr":0.2647,"mean_global_baseline":0.4089,"residual_delta":0.0,"predicted_expr":0.4089,"predicted_lfc":0.1442,"direction":"up"},{"gene":"NOLC1","ctrl_expr":0.2352,"mean_global_baseline":0.2493,"residual_delta":0.1271,"predicted_expr":0.3763,"predicted_lfc":0.1411,"direction":"up"},{"gene":"SPAG9","ctrl_expr":1.231,"mean_global_baseline":1.2639,"residual_delta":0.1076,"predicted_expr":1.3715,"predicted_lfc":0.1405,"direction":"up"},{"gene":"HSP90AB1","ctrl_expr":0.7767,"mean_global_baseline":0.9155,"residual_delta":0.0,"predicted_expr":0.9155,"predicted_lfc":0.1387,"direction":"up"},{"gene":"ALDOA","ctrl_expr":0.4971,"mean_global_baseline":0.4913,"residual_delta":0.1413,"predicted_expr":0.6326,"predicted_lfc":0.1354,"direction":"up"},{"gene":"PRKDC","ctrl_expr":0.3212,"mean_global_baseline":0.3307,"residual_delta":0.1185,"predicted_expr":0.4491,"predicted_lfc":0.1279,"direction":"up"},{"gene":"NPM1","ctrl_expr":0.4971,"mean_global_baseline":0.619,"residual_delta":0.0,"predicted_expr":0.619,"predicted_lfc":0.1219,"direction":"up"},{"gene":"EEF2","ctrl_expr":0.6856,"mean_global_baseline":0.7964,"residual_delta":0.0099,"predicted_expr":0.8063,"predicted_lfc":0.1207,"direction":"up"},{"gene":"ACSL3","ctrl_expr":0.2934,"mean_global_baseline":0.3052,"residual_delta":0.1085,"predicted_expr":0.4137,"predicted_lfc":0.1203,"direction":"up"},{"gene":"SPTAN1","ctrl_expr":0.1411,"mean_global_baseline":0.1905,"residual_delta":0.0685,"predicted_expr":0.259,"predicted_lfc":0.1179,"direction":"up"},{"gene":"MLEC","ctrl_expr":0.2352,"mean_global_baseline":0.2516,"residual_delta":0.0982,"predicted_expr":0.3498,"predicted_lfc":0.1146,"direction":"up"},{"gene":"RPS12","ctrl_expr":0.4255,"mean_global_baseline":0.5395,"residual_delta":0.0,"predicted_expr":0.5395,"predicted_lfc":0.114,"direction":"up"},{"gene":"CPEB4","ctrl_expr":0.0372,"mean_global_baseline":0.0378,"residual_delta":0.1079,"predicted_expr":0.1457,"predicted_lfc":0.1085,"direction":"up"},{"gene":"TYW1B","ctrl_expr":0.0,"mean_global_baseline":0.0032,"residual_delta":0.1041,"predicted_expr":0.1073,"predicted_lfc":0.1073,"direction":"up"},{"gene":"RPL3","ctrl_expr":0.1411,"mean_global_baseline":0.2434,"residual_delta":0.0,"predicted_expr":0.2434,"predicted_lfc":0.1023,"direction":"up"},{"gene":"RPS3","ctrl_expr":0.6467,"mean_global_baseline":0.7466,"residual_delta":0.0,"predicted_expr":0.7466,"predicted_lfc":0.1,"direction":"up"},{"gene":"CALR","ctrl_expr":0.2048,"mean_global_baseline":0.2521,"residual_delta":0.0489,"predicted_expr":0.301,"predicted_lfc":0.0962,"direction":"up"},{"gene":"HNRNPA1","ctrl_expr":0.4255,"mean_global_baseline":0.5208,"residual_delta":0.0,"predicted_expr":0.5208,"predicted_lfc":0.0953,"direction":"up"},{"gene":"PABPC1","ctrl_expr":1.1012,"mean_global_baseline":1.1295,"residual_delta":0.0654,"predicted_expr":1.1949,"predicted_lfc":0.0937,"direction":"up"},{"gene":"RGL1","ctrl_expr":0.0,"mean_global_baseline":0.007,"residual_delta":0.0829,"predicted_expr":0.0899,"predicted_lfc":0.0899,"direction":"up"},{"gene":"EEF1A1","ctrl_expr":0.2647,"mean_global_baseline":0.3546,"residual_delta":0.0,"predicted_expr":0.3546,"predicted_lfc":0.0899,"direction":"up"},{"gene":"HSP90B1","ctrl_expr":0.811,"mean_global_baseline":0.8188,"residual_delta":0.0742,"predicted_expr":0.893,"predicted_lfc":0.082,"direction":"up"},{"gene":"SET","ctrl_expr":0.1076,"mean_global_baseline":0.1883,"residual_delta":0.0,"predicted_expr":0.1883,"predicted_lfc":0.0806,"direction":"up"},{"gene":"PSAP","ctrl_expr":0.4971,"mean_global_baseline":0.5511,"residual_delta":0.0245,"predicted_expr":0.5756,"predicted_lfc":0.0785,"direction":"up"},{"gene":"SAT1","ctrl_expr":0.6663,"mean_global_baseline":0.6617,"residual_delta":0.0828,"predicted_expr":0.7445,"predicted_lfc":0.0782,"direction":"up"},{"gene":"TMPRSS9","ctrl_expr":0.0,"mean_global_baseline":0.0013,"residual_delta":0.0765,"predicted_expr":0.0778,"predicted_lfc":0.0778,"direction":"up"},{"gene":"FNDC3B","ctrl_expr":1.7062,"mean_global_baseline":1.6758,"residual_delta":-0.3269,"predicted_expr":1.3489,"predicted_lfc":-0.3573,"direction":"down"},{"gene":"SERPINE1","ctrl_expr":2.017,"mean_global_baseline":2.0137,"residual_delta":-0.3345,"predicted_expr":1.6792,"predicted_lfc":-0.3379,"direction":"down"},{"gene":"NDRG1","ctrl_expr":1.5421,"mean_global_baseline":1.5135,"residual_delta":-0.2854,"predicted_expr":1.2282,"predicted_lfc":-0.314,"direction":"down"},{"gene":"MDM2","ctrl_expr":1.4576,"mean_global_baseline":1.4755,"residual_delta":-0.3135,"predicted_expr":1.162,"predicted_lfc":-0.2956,"direction":"down"},{"gene":"CA12","ctrl_expr":1.3055,"mean_global_baseline":1.2973,"residual_delta":-0.2812,"predicted_expr":1.0161,"predicted_lfc":-0.2894,"direction":"down"},{"gene":"PARD3","ctrl_expr":1.0495,"mean_global_baseline":1.0094,"residual_delta":-0.2063,"predicted_expr":0.8031,"predicted_lfc":-0.2464,"direction":"down"},{"gene":"GRB10","ctrl_expr":1.0495,"mean_global_baseline":1.0366,"residual_delta":-0.2299,"predicted_expr":0.8067,"predicted_lfc":-0.2428,"direction":"down"},{"gene":"PDE4D","ctrl_expr":1.3259,"mean_global_baseline":1.2829,"residual_delta":-0.1993,"predicted_expr":1.0836,"predicted_lfc":-0.2423,"direction":"down"},{"gene":"SMAD3","ctrl_expr":1.3158,"mean_global_baseline":1.3526,"residual_delta":-0.2768,"predicted_expr":1.0758,"predicted_lfc":-0.24,"direction":"down"},{"gene":"PTK2","ctrl_expr":1.242,"mean_global_baseline":1.2225,"residual_delta":-0.2133,"predicted_expr":1.0092,"predicted_lfc":-0.2328,"direction":"down"},{"gene":"GBE1","ctrl_expr":1.1012,"mean_global_baseline":1.0975,"residual_delta":-0.2267,"predicted_expr":0.8708,"predicted_lfc":-0.2304,"direction":"down"},{"gene":"IGFBP3","ctrl_expr":0.8762,"mean_global_baseline":0.8029,"residual_delta":-0.1553,"predicted_expr":0.6477,"predicted_lfc":-0.2285,"direction":"down"},{"gene":"SOD2","ctrl_expr":1.0627,"mean_global_baseline":1.0769,"residual_delta":-0.2296,"predicted_expr":0.8473,"predicted_lfc":-0.2154,"direction":"down"},{"gene":"KANSL1","ctrl_expr":1.0362,"mean_global_baseline":1.0277,"residual_delta":-0.2033,"predicted_expr":0.8244,"predicted_lfc":-0.2117,"direction":"down"},{"gene":"CBLB","ctrl_expr":0.8918,"mean_global_baseline":0.8798,"residual_delta":-0.1992,"predicted_expr":0.6806,"predicted_lfc":-0.2112,"direction":"down"},{"gene":"TRPM7","ctrl_expr":1.0089,"mean_global_baseline":1.017,"residual_delta":-0.2159,"predicted_expr":0.8011,"predicted_lfc":-0.2078,"direction":"down"},{"gene":"SPTBN1","ctrl_expr":1.3749,"mean_global_baseline":1.441,"residual_delta":-0.2687,"predicted_expr":1.1723,"predicted_lfc":-0.2026,"direction":"down"},{"gene":"MT-CO3","ctrl_expr":0.794,"mean_global_baseline":0.5915,"residual_delta":0.0,"predicted_expr":0.5915,"predicted_lfc":-0.2026,"direction":"down"},{"gene":"AKT3","ctrl_expr":0.9809,"mean_global_baseline":0.9658,"residual_delta":-0.1853,"predicted_expr":0.7805,"predicted_lfc":-0.2004,"direction":"down"},{"gene":"USP34","ctrl_expr":1.1857,"mean_global_baseline":1.1592,"residual_delta":-0.1672,"predicted_expr":0.992,"predicted_lfc":-0.1937,"direction":"down"},{"gene":"CD44","ctrl_expr":0.794,"mean_global_baseline":0.7844,"residual_delta":-0.175,"predicted_expr":0.6095,"predicted_lfc":-0.1845,"direction":"down"},{"gene":"MT-ND1","ctrl_expr":0.7231,"mean_global_baseline":0.5545,"residual_delta":0.0,"predicted_expr":0.5545,"predicted_lfc":-0.1685,"direction":"down"},{"gene":"FA2H","ctrl_expr":0.8277,"mean_global_baseline":0.8246,"residual_delta":-0.1613,"predicted_expr":0.6632,"predicted_lfc":-0.1645,"direction":"down"},{"gene":"ERO1A","ctrl_expr":0.811,"mean_global_baseline":0.7809,"residual_delta":-0.1311,"predicted_expr":0.6498,"predicted_lfc":-0.1612,"direction":"down"},{"gene":"ITSN2","ctrl_expr":0.9072,"mean_global_baseline":0.93,"residual_delta":-0.1782,"predicted_expr":0.7518,"predicted_lfc":-0.1554,"direction":"down"},{"gene":"NPEPPS","ctrl_expr":0.794,"mean_global_baseline":0.7856,"residual_delta":-0.145,"predicted_expr":0.6406,"predicted_lfc":-0.1534,"direction":"down"},{"gene":"BIRC6","ctrl_expr":1.1261,"mean_global_baseline":1.0987,"residual_delta":-0.1247,"predicted_expr":0.974,"predicted_lfc":-0.1521,"direction":"down"},{"gene":"MT-ATP6","ctrl_expr":0.7767,"mean_global_baseline":0.6269,"residual_delta":0.0,"predicted_expr":0.6269,"predicted_lfc":-0.1499,"direction":"down"},{"gene":"FMNL2","ctrl_expr":1.1261,"mean_global_baseline":1.1309,"residual_delta":-0.151,"predicted_expr":0.9799,"predicted_lfc":-0.1462,"direction":"down"},{"gene":"NRIP1","ctrl_expr":0.7231,"mean_global_baseline":0.725,"residual_delta":-0.1449,"predicted_expr":0.5801,"predicted_lfc":-0.143,"direction":"down"},{"gene":"ANXA2","ctrl_expr":1.3939,"mean_global_baseline":1.3777,"residual_delta":-0.1221,"predicted_expr":1.2557,"predicted_lfc":-0.1383,"direction":"down"},{"gene":"MT-CO1","ctrl_expr":1.0627,"mean_global_baseline":0.9408,"residual_delta":0.0,"predicted_expr":0.9408,"predicted_lfc":-0.1219,"direction":"down"},{"gene":"KYNU","ctrl_expr":0.8277,"mean_global_baseline":0.829,"residual_delta":-0.1206,"predicted_expr":0.7083,"predicted_lfc":-0.1193,"direction":"down"},{"gene":"CHD2","ctrl_expr":1.1623,"mean_global_baseline":1.2128,"residual_delta":-0.1662,"predicted_expr":1.0466,"predicted_lfc":-0.1156,"direction":"down"},{"gene":"GAPDH","ctrl_expr":1.5175,"mean_global_baseline":1.4025,"residual_delta":0.0,"predicted_expr":1.4025,"predicted_lfc":-0.115,"direction":"down"},{"gene":"SLC41A2","ctrl_expr":0.8277,"mean_global_baseline":0.8293,"residual_delta":-0.1159,"predicted_expr":0.7134,"predicted_lfc":-0.1143,"direction":"down"},{"gene":"SLC25A37","ctrl_expr":0.8277,"mean_global_baseline":0.8174,"residual_delta":-0.1026,"predicted_expr":0.7149,"predicted_lfc":-0.1128,"direction":"down"},{"gene":"USP3","ctrl_expr":0.8277,"mean_global_baseline":0.8277,"residual_delta":-0.1111,"predicted_expr":0.7166,"predicted_lfc":-0.1111,"direction":"down"},{"gene":"STRN3","ctrl_expr":0.794,"mean_global_baseline":0.7813,"residual_delta":-0.097,"predicted_expr":0.6843,"predicted_lfc":-0.1097,"direction":"down"},{"gene":"RICTOR","ctrl_expr":0.9666,"mean_global_baseline":0.9503,"residual_delta":-0.0927,"predicted_expr":0.8576,"predicted_lfc":-0.109,"direction":"down"},{"gene":"DOCK5","ctrl_expr":0.6266,"mean_global_baseline":0.621,"residual_delta":-0.0978,"predicted_expr":0.5231,"predicted_lfc":-0.1035,"direction":"down"},{"gene":"HERC4","ctrl_expr":0.9666,"mean_global_baseline":0.9512,"residual_delta":-0.0873,"predicted_expr":0.8639,"predicted_lfc":-0.1027,"direction":"down"},{"gene":"SEC24A","ctrl_expr":0.7231,"mean_global_baseline":0.7097,"residual_delta":-0.0805,"predicted_expr":0.6292,"predicted_lfc":-0.0938,"direction":"down"},{"gene":"TMSB10","ctrl_expr":1.1623,"mean_global_baseline":1.0701,"residual_delta":0.0,"predicted_expr":1.0701,"predicted_lfc":-0.0922,"direction":"down"},{"gene":"ITGB1","ctrl_expr":1.3055,"mean_global_baseline":1.3151,"residual_delta":-0.0977,"predicted_expr":1.2174,"predicted_lfc":-0.0881,"direction":"down"},{"gene":"CNOT2","ctrl_expr":0.6856,"mean_global_baseline":0.6548,"residual_delta":-0.0564,"predicted_expr":0.5984,"predicted_lfc":-0.0872,"direction":"down"},{"gene":"RBPJ","ctrl_expr":0.6663,"mean_global_baseline":0.6505,"residual_delta":-0.0687,"predicted_expr":0.5818,"predicted_lfc":-0.0846,"direction":"down"},{"gene":"SEC31A","ctrl_expr":0.9373,"mean_global_baseline":0.9088,"residual_delta":-0.0539,"predicted_expr":0.8549,"predicted_lfc":-0.0824,"direction":"down"},{"gene":"MT-CYB","ctrl_expr":0.4255,"mean_global_baseline":0.3474,"residual_delta":0.0,"predicted_expr":0.3474,"predicted_lfc":-0.0781,"direction":"down"},{"gene":"ACTB","ctrl_expr":0.5422,"mean_global_baseline":0.4643,"residual_delta":0.0,"predicted_expr":0.4643,"predicted_lfc":-0.0779,"direction":"down"}],"screen":{"drugs":["Panobinostat","Trametinib","Bortezomib","Doxorubicin"],"genes":["SERPINE1","FNDC3B","MDM2","NDRG1","CA12","SMAD3","GRB10","RPS19","LRP1","ARHGAP5","FMNL2","ACTG1","ETNK1","VIM","PDLIM5","MT2A","FTH1","RAB1A","PTPRJ","AKT3"],"matrix":[[-0.3379,-0.0033,-0.0033,-0.0033],[-0.3573,-0.3704,-0.0304,-0.0304],[-0.2956,0.0179,0.0179,0.0179],[-0.314,-0.0286,-0.0286,-0.0286],[-0.2894,-0.0083,-0.0083,-0.0083],[-0.24,0.0368,0.0368,0.0368],[-0.2428,-0.2621,-0.0129,-0.2621],[0.0306,0.2608,0.1972,0.2203],[-0.018,-0.235,-0.007,-0.0043],[-0.0386,-0.2216,0.005,-0.1983],[-0.1462,-0.2154,0.0048,0.0048],[-0.0148,-0.0511,0.1863,-0.0443],[-0.026,-0.0056,-0.2327,-0.2374],[-0.0116,-0.0116,0.2148,0.2114],[-0.0393,-0.0204,-0.2436,-0.1931],[0.0578,0.0578,0.2755,0.2682],[0.01,-0.2089,-0.203,-0.2401],[-0.0588,-0.0227,-0.0227,-0.2806],[-0.0331,-0.0001,-0.0001,-0.2429],[-0.2004,-0.0151,-0.0151,-0.2539]]},"enrichment":[{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Cytoplasmic Translation (GO:0002181)","overlap":"15/93","adj_p_value":6.503022261803075e-16,"combined_score":1883.1,"genes":["RPL4","RPL3","RPS7","RPS8","RPS5","RPL13A","RPL7","RPS4X","RPS17","RPS18","RPL37A","RACK1","RPS3","RPL26","RPS2"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Macromolecule Biosynthetic Process (GO:0009059)","overlap":"18/183","adj_p_value":7.72938815456042e-16,"combined_score":1079.72,"genes":["RPL4","RPL3","RPS7","RPS8","RPS5","RPL13A","EEF2","RPL7","EEF1A1","EXT1","RPS4X","EEF1G","RPS17","RPS18","RPL37A","RPS3","RPL26","RPS2"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Translation (GO:0006412)","overlap":"18/234","adj_p_value":4.2752067604244767e-14,"combined_score":734.27,"genes":["RPL4","RPL3","RPS7","RPS8","RPS5","RPL13A","EEF2","RPL7","EEF1A1","RPS4X","EEF1G","RPS17","RPS18","RPL37A","RACK1","RPS3","RPL26","RPS2"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Gene Expression (GO:0010467)","overlap":"19/296","adj_p_value":1.2144346966071126e-13,"combined_score":587.81,"genes":["RPL4","RPL3","RPS7","RPS8","YTHDC1","RPS5","HNRNPU","RPL13A","RPL7","EEF1A1","RPS4X","RPS17","RPS18","HNRNPH1","RPL37A","HNRNPA2B1","RPS3","RPL26","RPS2"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Hypoxia","overlap":"11/200","adj_p_value":1.8309866627783985e-07,"combined_score":246.51,"genes":["ERO1A","CA12","WSB1","ANXA2","IGFBP3","GBE1","SERPINE1","BHLHE40","RBPJ","NDRG1","GAPDH"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"UV Response Dn","overlap":"8/144","adj_p_value":8.93689474895658e-06,"combined_score":180.37,"genes":["DLG1","SMAD3","ANXA2","SERPINE1","AKT3","BHLHE40","RASA2","MET"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"TNF-alpha Signaling via NF-kB","overlap":"9/200","adj_p_value":8.93689474895658e-06,"combined_score":144.28,"genes":["SMAD3","CCND1","TNIP1","KYNU","SERPINE1","BHLHE40","SOD2","PHLDA1","CD44"]},{"drug":"Panobinostat","moa":"HDAC inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Estrogen Response Early","overlap":"7/200","adj_p_value":0.0004862197950630589,"combined_score":74.01,"genes":["CA12","CCND1","IGFBP4","BHLHE40","NRIP1","CD44","THSD4"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Cytoplasmic Translation (GO:0002181)","overlap":"38/93","adj_p_value":1.4719038111774358e-62,"combined_score":32990.53,"genes":["RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPL11","RPL8","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS15A","RPS19","RACK1","RPL36","RPS3","RPL35","RPLP2","RPL15","RPS2","RPS11","RPL18","RPS27A","RPL17","RPS13","RPL19","RPL21","RPS7","RPS8","RPS5","RPS6","RPL13A","RPS27","RPS29","RPL37A","RPL26"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Macromolecule Biosynthetic Process (GO:0009059)","overlap":"42/183","adj_p_value":1.2810376738052552e-57,"combined_score":13913.73,"genes":["RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPL11","RPL8","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS15A","RPS19","RPL36","RPS3","RPL35","RPLP2","RPL15","RPS2","RPS11","RPS27A","RPL18","RPL17","RPS13","RPL19","RPS7","RPL21","RPS8","RPS5","RPS6","RPL13A","EEF2","EEF1A1","EEF1G","RPS27","TNIP1","RPS29","RPL37A","RPL26","EIF4G2"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Peptide Biosynthetic Process (GO:0043043)","overlap":"39/158","adj_p_value":1.1830297412701159e-54,"combined_score":13803.01,"genes":["RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPL11","RPL8","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS15A","RPS19","RPL36","RPS3","RPL35","RPLP2","RPL15","RPS2","RPS11","RPS27A","RPL18","RPL17","RPS13","RPL19","RPS7","RPL21","RPS8","RPS5","RPS6","RPL13A","EEF1A1","RPS27","TNIP1","RPS29","RPL37A","RPL26"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Translation (GO:0006412)","overlap":"42/234","adj_p_value":5.54723945993076e-53,"combined_score":9346.45,"genes":["RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPL11","RPL8","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS15A","RPS19","RPL36","RACK1","RPS3","RPL35","RPLP2","RPL15","RPS2","RPS11","RPS27A","RPL18","RPL17","RPS13","RPL19","RPS7","RPL21","RPS8","RPS5","RPS6","RPL13A","EEF2","EEF1A1","EEF1G","RPS27","TNIP1","RPS29","RPL37A","RPL26"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"TNF-alpha Signaling via NF-kB","overlap":"10/200","adj_p_value":2.3408602134163623e-06,"combined_score":191.06,"genes":["EGR1","NFAT5","BTG1","CCND1","ATP2B1","PTGS2","PHLDA1","JUNB","TANK","MCL1"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Mitotic Spindle","overlap":"7/199","adj_p_value":0.0006077747438288237,"combined_score":74.65,"genes":["DLG1","NF1","RICTOR","FLNB","ARHGAP5","WASF2","VCL"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Apical Junction","overlap":"7/200","adj_p_value":0.0006077747438288237,"combined_score":74.01,"genes":["DLG1","ITGA2","NF1","LAMC2","ACTB","VCL","ACTG1"]},{"drug":"Trametinib","moa":"MEK1/2 inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Hypoxia","overlap":"7/200","adj_p_value":0.0006077747438288237,"combined_score":74.01,"genes":["ERRFI1","SLC6A6","BTG1","IGFBP3","STC1","PRKCA","GAPDH"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Cytoplasmic Translation (GO:0002181)","overlap":"35/93","adj_p_value":1.2261435363710419e-55,"combined_score":24548.26,"genes":["RPL4","EIF4A1","RPL5","RPL3","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL7","RPS4X","RPL7A","RPS14","RPS17","RPS16","RPS19","RPS18","RACK1","RPS3","RPL35","RPLP2","RPS2","RPS11","RPL18","RPS27A","RPL17","RPL19","RPS8","RPS5","RPS6","RPL13A","RPS27","RPL37A","RPL26"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Macromolecule Biosynthetic Process (GO:0009059)","overlap":"37/183","adj_p_value":7.72254942426399e-48,"combined_score":9107.31,"genes":["RPL4","RPL5","RPL3","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL7","RPS4X","RPS14","RPL7A","RPS17","RPS16","RPS19","RPS18","RPS3","RPL35","RPLP2","RPS2","RPS11","RPS27A","RPL18","RPL17","RPL19","RPS8","RPS5","RPS6","RPL13A","EEF2","EEF1A1","EEF1G","RPS27","TNIP1","RPL37A","RPL26"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Peptide Biosynthetic Process (GO:0043043)","overlap":"35/158","adj_p_value":1.0329192791879764e-46,"combined_score":9663.22,"genes":["RPL4","RPL5","RPL3","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL7","RPS4X","RPS14","RPL7A","RPS17","RPS16","RPS19","RPS18","RPS3","RPL35","RPLP2","RPS2","RPS11","RPS27A","RPL18","RPL17","RPL19","RPS8","RPS5","RPS6","RPL13A","EEF1A1","RPS27","TNIP1","RPL37A","RPL26"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"up","library":"GO_Biological_Process_2023","term":"Translation (GO:0006412)","overlap":"38/234","adj_p_value":1.2005879049034833e-45,"combined_score":6708.18,"genes":["RPL4","RPL5","RPL3","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL7","RPS4X","RPS14","RPL7A","RPS17","RPS16","RPS19","RPS18","RACK1","RPS3","RPL35","RPLP2","RPS2","RPS11","RPS27A","RPL18","RPL17","RPL19","RPS8","RPS5","RPS6","RPL13A","EEF2","EEF1A1","EEF1G","RPS27","TNIP1","RPL37A","RPL26"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"UV Response Dn","overlap":"7/144","adj_p_value":0.00028562118547027803,"combined_score":127.52,"genes":["NRP1","DLG1","PTPRM","TFPI","PDLIM5","CDC42BPA","IGF1R"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Androgen Response","overlap":"5/100","adj_p_value":0.0026293250265894,"combined_score":96.9,"genes":["CCND1","APPBP2","SCD","PDLIM5","SLC38A2"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"Mitotic Spindle","overlap":"6/199","adj_p_value":0.0044441103103881,"combined_score":49.62,"genes":["DLG1","NF1","PDLIM5","CDC42BPA","WASF2","VCL"]},{"drug":"Bortezomib","moa":"Proteasome inhibitor","direction":"down","library":"MSigDB_Hallmark_2020","term":"IL-2/STAT5 Signaling","overlap":"6/199","adj_p_value":0.0044441103103881,"combined_score":49.62,"genes":["NRP1","PLSCR1","BMPR2","PHLDA1","IGF1R","CDC42SE2"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"up","library":"GO_Biological_Process_2023","term":"Cytoplasmic Translation (GO:0002181)","overlap":"41/93","adj_p_value":1.0121180635989263e-69,"combined_score":43934.22,"genes":["RPL4","RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL9","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS19","RPS18","RACK1","RPL36","RPS3","RPL35","RPLP2","RPL37","RPL15","RPS2","RPS11","RPL18","RPS27A","RPL17","RPS13","RPL19","RPS7","RPS8","RPS5","RPS6","RPL13A","RPS27","RPL37A","RPL27","RPL26"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"up","library":"GO_Biological_Process_2023","term":"Macromolecule Biosynthetic Process (GO:0009059)","overlap":"44/183","adj_p_value":1.0904197228074989e-61,"combined_score":16358.54,"genes":["RPL4","RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL9","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS19","RPS18","RPL36","RPS3","RPL35","RPLP2","RPL37","RPL15","RPS2","RPS11","RPS27A","RPL18","RPL17","RPS13","RPL19","RPS7","RPS8","RPS5","RPS6","RPL13A","EEF2","EEF1A1","EEF1G","RPS27","TNIP1","RPL37A","RPL27","RPL26"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"up","library":"GO_Biological_Process_2023","term":"Peptide Biosynthetic Process (GO:0043043)","overlap":"42/158","adj_p_value":7.576032487183924e-61,"combined_score":17797.38,"genes":["RPL4","RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL9","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS19","RPS18","RPL36","RPS3","RPL35","RPLP2","RPL37","RPL15","RPS2","RPS11","RPS27A","RPL18","RPL17","RPS13","RPL19","RPS7","RPS8","RPS5","RPS6","RPL13A","EEF1A1","RPS27","TNIP1","RPL37A","RPL27","RPL26"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"up","library":"GO_Biological_Process_2023","term":"Translation (GO:0006412)","overlap":"45/234","adj_p_value":1.0564168515430317e-58,"combined_score":11850.45,"genes":["RPL4","RPL5","RPL3","RPL32","RPL31","RPLP1","RPL12","RPLP0","RPL11","RPL8","RPL9","RPL7","RPS4X","RPL7A","RPS17","RPS16","RPS19","RPS18","RPL36","RACK1","RPS3","RPL35","RPLP2","RPL37","RPL15","RPS2","RPS11","RPS27A","RPL18","RPL17","RPS13","RPL19","RPS7","RPS8","RPS5","RPS6","RPL13A","EEF2","EEF1A1","EEF1G","RPS27","TNIP1","RPL37A","RPL27","RPL26"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"down","library":"MSigDB_Hallmark_2020","term":"Androgen Response","overlap":"6/100","adj_p_value":0.0003614450396970956,"combined_score":153.61,"genes":["CCND1","APPBP2","SCD","PDLIM5","SEC24D","ELL2"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"down","library":"MSigDB_Hallmark_2020","term":"Mitotic Spindle","overlap":"7/199","adj_p_value":0.0010504475449302,"combined_score":74.65,"genes":["DLG1","PALLD","NF1","ARHGAP5","PDLIM5","WASF2","VCL"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"down","library":"MSigDB_Hallmark_2020","term":"Protein Secretion","overlap":"5/96","adj_p_value":0.0013252448992251,"combined_score":103.39,"genes":["ARF1","MON2","GBF1","GNAS","SEC24D"]},{"drug":"Doxorubicin","moa":"Topoisomerase II / DNA damage","direction":"down","library":"MSigDB_Hallmark_2020","term":"Apical Junction","overlap":"6/200","adj_p_value":0.004182996077141,"combined_score":49.19,"genes":["DLG1","AKT3","NF1","ACTB","VCL","ACTG1"]}],"stage1_tokens":["+H1-0","-MDM2","+AREG","-CA12","+H3-3B","-FNDC3B","+HSP90AA1","-SMAD3","+DHRS2","-PTPRJ","+ARL6IP1","-NDRG1","+EXT1","-SPTBN1","+MKI67","-SERPINE1","+JPT1","-GRB10","+RRM2","-SOD2","+ZSWIM6","-GBE1","+MYH9","-TRPM7","+TOP2A","-CBLB","+CALM1","-PARD3","+DDX5","-KANSL1","+CALM2","-PTK2","+EGR1","-CD44","+CENPF","-AKT3","+ALDOA","-ITSN2","+NOLC1","-PDE4D","+PLEC","-FA2H","+SMC1A","-IGFBP3","+PRKDC","-NRIP1","+CPEB4","-NPEPPS","+TYW1B","-USP34","+ACSL3","-CHD2","+HSPA8","-ERO1A","+SQSTM1","-FMNL2","+MLEC","-TNIP1","+APLP2","-KYNU","+SPIDR","-SLC41A2","+RGL1","-USP3","+TPM3","-BIRC6","+TMPRSS9","-SLC25A37","+SPAG9","-DOCK5","+NCL","-STRN3","+SAT1","-ANXA2","+SPTAN1","-RICTOR","+RPS5","-RNF145","+ACTN4","-HERC4","+HSP90B1","-ITGB1","+CFL1","-SEC24A","+DNM3","-BHLHE40","+PPM1G","-USP9Y","+BAIAP2","-MET","+CALR","-RBPJ","+PABPC1","-CLINT1","+CRISPLD2","-UBR5","+WDR70","-MINDY2","+SND1","-CNOT2","+CEP128","-SEC31A","+NCAPD2","-EIF1","+ZFP90","-TFG","+SAA1","-ARHGAP5","+YWHAB","-KMT2E","+ACLY","-ADM","+MAGI1","-KMT2C","+CLU","-WSB1","+SMYD3","-RASA2","+ACTG1","-ESYT2","+HPCAL1","-RAB1A","+AHNAK2","-HELZ","+LMCD1","-ZNF292","+PSAP","-IGFBP4","+DNAJB1","-PTPRJ","+HSPA5","-KCMF1","+TRAPPC9","-MSI2","+TUFT1","-LOXL2","+PCNA","-TDRD7","+GMDS","-KCTD9","+RALY","-ECPAS","+TAOK3","-TRIO","+STIP1","-INSIG2","+EIF2AK1","-AKAP9","+TUBB4B","-CTBP2","+ACACA","-ETNK1","+H1-4","-PDLIM5","+PRDX1","-KCNMA1","+EEF2","-ANKRD11","+LRPPRC","-TRA2A","+CEACAM20","-TM4SF1","+OSBPL8","-IBTK","+PACSIN2","-DENND4C","+STK4","-TMEM165","+COL26A1","-ITCH","+DDX21","-RAP1B","+ARHGAP26","-LRP1","+HYCC1","-FBXL2","+SETX","-FBXO11","+GRB2","-PTBP3","+POR","-ZFAND3","+CDC37","-QKI","+ALDH3A2","-IRAK2","+SNX29","-UBE2E1","+THADA","-MED13","+FUS","-SCD","+RUVBL2","-PCSK5","+CEACAM20","-P4HA2","+PRIM2","-CDC27","+ABHD2","-TAOK1","+PSMD2","-RBM39","+CCN1","-ADGRG6","+CENPP","-TBK1","+FMN1","-CERT1","+FARP2","-PUM2","+PEG10","-ANXA4","+COTL1","-DENND1A","+SLC9A1","-RAB5A","+CAP1","-ITGA2","+IQCH","-S100A6","+SORBS1","-EIF2AK3","+CEACAM20","-UBAP1","+GLCE","-NBAS","+FOS","-TRIP12","+RAB11FIP1","-BNIP3L","+CALN1","-BCL2L1","+NXN","-ELF2","+MYH14","-PTPN12","+CLEC16A","-KDM2A","+LCN2","-TGFBR1","+LRRC59","-NF1","+KRT8","-UBA6","+UBAP2","-STAG2","+STMN1","-KIF16B","+INCENP","-ELOVL7","+NOSIP","-GOSR1","+SKP1","-CLK1","+CCNYL1","-RPS6KA3"]}</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById("cellgemma-data").textContent);
+  const degs = DATA.degs || [];
+  let chartMode = "waterfall";
+  let selectedGene = degs.length ? degs[0].gene : "";
+  let sortCol = "predicted_lfc";
+  let sortAsc = false;
+
+  // Header metadata
+  const metaEl = document.getElementById("report-meta");
+  const m = DATA.meta || {};
+  const pills = [
+    m.model_id ? `Model: <code>${m.model_id}</code>` : "",
+    m.dataset ? `Decoder: <code>${m.dataset}</code>` : "",
+    m.cell_id ? `Cell: <code>${m.cell_id}</code>` : "",
+    m.perturbation_summary ? `Perturbation: <strong>${m.perturbation_summary}</strong>` : "",
+    `<span class="badge badge-mode">${m.run_mode || "Exploratory (n=1, unreplicated)"}</span>`
+  ].filter(Boolean);
+  metaEl.innerHTML = pills.join(" &middot; ");
+
+  const upCount = degs.filter(d => d.predicted_lfc >= 0).length;
+  const dnCount = degs.filter(d => d.predicted_lfc < 0).length;
+  document.getElementById("pill-up").textContent = `↑ ${upCount} UP`;
+  document.getElementById("pill-down").textContent = `↓ ${dnCount} DOWN`;
+
+  // Theme toggle
+  const btnTheme = document.getElementById("btn-theme");
+  btnTheme.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    btnTheme.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+    renderChart();
+  });
+
+  // CSV / TSV download
+  function downloadDelimited(sep, ext) {
+    const cols = ["gene", "direction", "predicted_lfc", "residual_delta", "ctrl_expr", "mean_global_baseline", "predicted_expr"];
+    const lines = [cols.join(sep)].concat(degs.map(r => cols.map(c => r[c]).join(sep)));
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `cellgemma_ranked_degs.${ext}`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  document.getElementById("btn-csv").addEventListener("click", () => downloadDelimited(",", "csv"));
+  document.getElementById("btn-tsv").addEventListener("click", () => downloadDelimited("\t", "tsv"));
+
+  function filteredDegs() {
+    const q = document.getElementById("gene-search").value.trim().toUpperCase();
+    const minLfc = parseFloat(document.getElementById("lfc-slider").value);
+    return degs.filter(d => Math.abs(d.predicted_lfc) >= minLfc && (!q || d.gene.includes(q)));
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function renderInspector() {
+    const g = degs.find(d => d.gene === selectedGene) || degs[0];
+    const body = document.getElementById("inspector-body");
+    const dirEl = document.getElementById("insp-dir");
+    if (!g) { body.innerHTML = "<p class='note'>No genes loaded.</p>"; return; }
+    const isUp = g.predicted_lfc >= 0;
+    dirEl.textContent = isUp ? "↑ Upregulated" : "↓ Downregulated";
+    dirEl.className = "badge " + (isUp ? "badge-up" : "badge-down");
+    const meanShift = +(g.mean_global_baseline - g.ctrl_expr).toFixed(4);
+    const maxScale = Math.max(g.ctrl_expr, g.mean_global_baseline, g.predicted_expr, 0.5);
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <strong class="mono" style="font-size:19px">${g.gene}</strong>
+        <a href="https://www.ncbi.nlm.nih.gov/gene/?term=${encodeURIComponent(g.gene)}+AND+human%5Borgn%5D"
+           target="_blank" rel="noopener" style="font-size:12px;color:var(--primary)">NCBI Gene ↗</a>
+      </div>
+      <div class="inspector-kv">
+        <div class="kv-box"><div class="kv-label">Predicted LFC</div><div class="kv-val" style="color:${isUp ? "var(--up)" : "var(--down)"}">${g.predicted_lfc >= 0 ? "+" : ""}${g.predicted_lfc.toFixed(4)}</div></div>
+        <div class="kv-box"><div class="kv-label">Stage 1 Residual Δ</div><div class="kv-val">${g.residual_delta >= 0 ? "+" : ""}${g.residual_delta.toFixed(4)}</div></div>
+        <div class="kv-box"><div class="kv-label">Mean Global Shift</div><div class="kv-val">${meanShift >= 0 ? "+" : ""}${meanShift.toFixed(4)}</div></div>
+        <div class="kv-box"><div class="kv-label">Predicted Expr</div><div class="kv-val">${g.predicted_expr.toFixed(4)}</div></div>
+      </div>
+      <div class="note" style="margin-bottom:6px"><strong>Expression Decomposition (log1p):</strong></div>
+      <div class="decomp-bar"><span style="width:92px">Control</span><div class="decomp-track"><div class="decomp-fill" style="width:${Math.min(100, g.ctrl_expr/maxScale*100)}%;background:var(--muted)"></div></div><span style="width:48px;text-align:right">${g.ctrl_expr.toFixed(3)}</span></div>
+      <div class="decomp-bar"><span style="width:92px">Mean Base</span><div class="decomp-track"><div class="decomp-fill" style="width:${Math.min(100, g.mean_global_baseline/maxScale*100)}%;background:#f59e0b"></div></div><span style="width:48px;text-align:right">${g.mean_global_baseline.toFixed(3)}</span></div>
+      <div class="decomp-bar"><span style="width:92px">Predicted</span><div class="decomp-track"><div class="decomp-fill" style="width:${Math.min(100, g.predicted_expr/maxScale*100)}%;background:${isUp ? "var(--up)" : "var(--down)"}"></div></div><span style="width:48px;text-align:right">${g.predicted_expr.toFixed(3)}</span></div>
+      <p class="note">Formula: <code>predicted_lfc = mean_global_shift (${meanShift.toFixed(3)}) + residual_delta (${g.residual_delta.toFixed(3)})</code></p>
+    `;
+  }
+
+  function renderChart() {
+    const rows = filteredDegs();
+    document.getElementById("filter-count").textContent = `Showing ${rows.length} / ${degs.length} genes`;
+    const container = document.getElementById("chart-container");
+    const W = 680, H = 330, pL = 86, pR = 26, pT = 22, pB = 38;
+    const pW = W - pL - pR, pH = H - pT - pB;
+    const cText = cssVar("--text"), cMuted = cssVar("--muted"), cGrid = cssVar("--border");
+    const cUp = cssVar("--up"), cDn = cssVar("--down");
+
+    if (!rows.length) {
+      container.innerHTML = `<p class="note">No genes match the current filter.</p>`;
+      return;
+    }
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CellGemma perturbation chart">`;
+    if (chartMode === "waterfall") {
+      const up = rows.filter(r => r.predicted_lfc > 0).sort((a,b) => b.predicted_lfc - a.predicted_lfc).slice(0, 8);
+      const dn = rows.filter(r => r.predicted_lfc < 0).sort((a,b) => a.predicted_lfc - b.predicted_lfc).slice(0, 8).reverse();
+      const bars = up.concat(dn);
+      const maxAbs = Math.max(...bars.map(b => Math.abs(b.predicted_lfc)), 0.1) * 1.15;
+      const zeroX = pL + pW / 2;
+      const rowH = pH / Math.max(bars.length, 1);
+      svg += `<line x1="${zeroX}" y1="${pT}" x2="${zeroX}" y2="${pT+pH}" stroke="${cMuted}" stroke-width="1.2"/>`;
+      bars.forEach((b, i) => {
+        const y = pT + i * rowH + 2;
+        const h = Math.max(rowH - 4, 8);
+        const bw = (Math.abs(b.predicted_lfc) / maxAbs) * (pW / 2);
+        const x = b.predicted_lfc >= 0 ? zeroX : zeroX - bw;
+        const fill = b.predicted_lfc >= 0 ? cUp : cDn;
+        const stroke = b.gene === selectedGene ? cText : "none";
+        svg += `<g class="bar-hit" data-gene="${b.gene}" style="cursor:pointer">`;
+        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.5" opacity="0.9"><title>${b.gene}: LFC=${b.predicted_lfc.toFixed(4)}, Residual=${b.residual_delta.toFixed(4)}</title></rect>`;
+        svg += `<text x="${pL - 6}" y="${(y + h*0.72).toFixed(1)}" text-anchor="end" fill="${cText}" font-size="10.5" font-family="monospace" font-weight="${b.gene===selectedGene?'700':'500'}">${b.gene}</text>`;
+        svg += `</g>`;
+      });
+      svg += `<text x="${zeroX}" y="${H - 10}" text-anchor="middle" fill="${cMuted}" font-size="11">Predicted Log-Fold Change (LFC) — Click any bar to inspect</text>`;
+    } else {
+      const isScatter = chartMode === "scatter";
+      const xs = rows.map(r => isScatter ? r.ctrl_expr : r.predicted_lfc);
+      const ys = rows.map(r => isScatter ? r.predicted_expr : r.residual_delta);
+      const xMin = isScatter ? 0 : Math.min(...xs, -0.1) * 1.15;
+      const xMax = Math.max(...xs, 0.1) * 1.15;
+      const yMin = isScatter ? 0 : Math.min(...ys, -0.1) * 1.15;
+      const yMax = Math.max(...ys, 0.1) * 1.15;
+      const sx = v => pL + ((v - xMin) / (xMax - xMin || 1)) * pW;
+      const sy = v => pT + pH - ((v - yMin) / (yMax - yMin || 1)) * pH;
+      svg += `<rect x="${pL}" y="${pT}" width="${pW}" height="${pH}" fill="none" stroke="${cGrid}"/>`;
+      if (isScatter) {
+        const diagMax = Math.min(xMax, yMax);
+        svg += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(diagMax)}" y2="${sy(diagMax)}" stroke="${cMuted}" stroke-dasharray="4 4"/>`;
+      } else {
+        svg += `<line x1="${sx(0)}" y1="${pT}" x2="${sx(0)}" y2="${pT+pH}" stroke="${cMuted}" stroke-dasharray="4 4"/>`;
+        svg += `<line x1="${pL}" y1="${sy(0)}" x2="${pL+pW}" y2="${sy(0)}" stroke="${cMuted}" stroke-dasharray="4 4"/>`;
+      }
+      rows.forEach(r => {
+        const cx = sx(isScatter ? r.ctrl_expr : r.predicted_lfc);
+        const cy = sy(isScatter ? r.predicted_expr : r.residual_delta);
+        const sel = r.gene === selectedGene;
+        const fill = r.predicted_lfc >= 0 ? cUp : cDn;
+        svg += `<circle class="bar-hit" data-gene="${r.gene}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${sel ? 6.5 : 4.2}" fill="${fill}" stroke="${sel ? cText : '#fff'}" stroke-width="${sel ? 2 : 0.7}" opacity="0.88" style="cursor:pointer"><title>${r.gene}: LFC=${r.predicted_lfc.toFixed(4)}, Residual=${r.residual_delta.toFixed(4)}</title></circle>`;
+      });
+      svg += `<text x="${pL + pW/2}" y="${H - 10}" text-anchor="middle" fill="${cMuted}" font-size="11">${isScatter ? "Control Expression (log1p)" : "Total Predicted LFC"}</text>`;
+      svg += `<text x="16" y="${pT + pH/2}" text-anchor="middle" fill="${cMuted}" font-size="11" transform="rotate(-90 16 ${pT + pH/2})">${isScatter ? "Predicted Expression (log1p)" : "Stage 1 Residual Δ"}</text>`;
+    }
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    container.querySelectorAll(".bar-hit").forEach(el => {
+      el.addEventListener("click", () => {
+        selectedGene = el.getAttribute("data-gene");
+        renderInspector();
+        renderChart();
+        renderTable();
+      });
+    });
+  }
+
+  function renderTable() {
+    const rows = filteredDegs().slice().sort((a, b) => {
+      const va = a[sortCol], vb = b[sortCol];
+      if (typeof va === "string") return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      return sortAsc ? va - vb : vb - va;
+    });
+    const tbody = document.getElementById("deg-tbody");
+    tbody.innerHTML = rows.map(r => `
+      <tr class="clickable ${r.gene === selectedGene ? "selected" : ""}" data-gene="${r.gene}">
+        <td class="mono"><strong>${r.gene}</strong></td>
+        <td><span class="badge ${r.predicted_lfc >= 0 ? "badge-up" : "badge-down"}">${r.predicted_lfc >= 0 ? "UP" : "DOWN"}</span></td>
+        <td class="mono" style="color:${r.predicted_lfc >= 0 ? "var(--up)" : "var(--down)"}">${r.predicted_lfc >= 0 ? "+" : ""}${r.predicted_lfc.toFixed(4)}</td>
+        <td class="mono">${r.residual_delta >= 0 ? "+" : ""}${r.residual_delta.toFixed(4)}</td>
+        <td class="mono">${r.ctrl_expr.toFixed(4)}</td>
+        <td class="mono">${r.mean_global_baseline.toFixed(4)}</td>
+        <td class="mono">${r.predicted_expr.toFixed(4)}</td>
+      </tr>
+    `).join("");
+    tbody.querySelectorAll("tr").forEach(tr => {
+      tr.addEventListener("click", () => {
+        selectedGene = tr.getAttribute("data-gene");
+        renderInspector();
+        renderChart();
+        renderTable();
+      });
+    });
+  }
+
+  // Multi-drug heatmap (optional)
+  if (DATA.screen && DATA.screen.genes && DATA.screen.genes.length) {
+    document.getElementById("heatmap-card").style.display = "";
+    const sc = DATA.screen;
+    const flat = sc.matrix.flat();
+    const maxAbs = Math.max(...flat.map(Math.abs), 0.1);
+    const cellColor = v => {
+      const a = Math.min(0.85, Math.abs(v) / maxAbs);
+      return v >= 0 ? `rgba(220,38,38,${a.toFixed(2)})` : `rgba(37,99,235,${a.toFixed(2)})`;
+    };
+    let tbl = `<table class="heatmap-table"><thead><tr><th>Signature Gene</th>${sc.drugs.map(d => `<th style="text-align:center">${d}</th>`).join("")}</tr></thead><tbody>`;
+    sc.genes.forEach((g, i) => {
+      tbl += `<tr><td class="mono"><strong>${g}</strong></td>`;
+      sc.matrix[i].forEach(v => {
+        const darkText = Math.abs(v) / maxAbs < 0.48;
+        tbl += `<td style="background:${cellColor(v)};color:${darkText ? "var(--text)" : "#fff"}">${v >= 0 ? "+" : ""}${v.toFixed(3)}</td>`;
+      });
+      tbl += `</tr>`;
+    });
+    tbl += `</tbody></table>`;
+    document.getElementById("heatmap-wrap").innerHTML = tbl;
+  }
+
+  // Enrichr pathways (optional)
+  if (DATA.enrichment && DATA.enrichment.length) {
+    document.getElementById("enrichment-card").style.display = "";
+    const drugs = ["all", ...Array.from(new Set(DATA.enrichment.map(e => e.drug)))];
+    const selDrug = document.getElementById("enr-drug");
+    selDrug.innerHTML = drugs.map(d => `<option value="${d}">${d === "all" ? "All compounds" : d}</option>`).join("");
+    const selDir = document.getElementById("enr-dir");
+    function renderEnr() {
+      const d = selDrug.value, dir = selDir.value;
+      const hits = DATA.enrichment.filter(e => (d === "all" || e.drug === d) && (dir === "all" || e.direction === dir))
+        .slice().sort((a,b) => a.adj_p_value - b.adj_p_value).slice(0, 20);
+      const maxNegLog = Math.max(...hits.map(h => -Math.log10(Math.max(h.adj_p_value, 1e-30))), 2);
+      document.getElementById("enrichment-list").innerHTML = hits.map(h => {
+        const negLog = -Math.log10(Math.max(h.adj_p_value, 1e-30));
+        const pct = Math.min(100, (negLog / maxNegLog) * 100);
+        const col = h.direction === "up" ? "var(--up)" : "var(--down)";
+        return `<div class="pathway-row">
+          <div class="pathway-head">
+            <span>${h.term} <span class="badge">${h.drug}</span> <span class="badge ${h.direction==='up'?'badge-up':'badge-down'}">${h.direction.toUpperCase()}</span></span>
+            <span class="mono" style="font-size:12px;color:var(--muted)">${h.library} &middot; ${h.overlap} &middot; adj p=${h.adj_p_value.toExponential(2)}</span>
+          </div>
+          <div class="pathway-bar-bg"><div class="pathway-bar-fg" style="width:${pct.toFixed(1)}%;background:${col}"></div></div>
+          <div>${h.genes.slice(0, 12).map(g => `<span class="gene-pill">${g}</span>`).join("")}</div>
+        </div>`;
+      }).join("") || "<p class='note'>No enriched pathways match this filter.</p>";
+    }
+    selDrug.addEventListener("change", renderEnr);
+    selDir.addEventListener("change", renderEnr);
+    renderEnr();
+  }
+
+  // Stage 1 raw tokens drawer (optional)
+  if (DATA.stage1_tokens && DATA.stage1_tokens.length) {
+    document.getElementById("tokens-card").style.display = "";
+    document.getElementById("tokens-meta").textContent =
+      `Showing ${DATA.stage1_tokens.length} parsed Stage 1 residual gene tokens ordered from highest predicted magnitude downward.`;
+    document.getElementById("tokens-box").textContent = DATA.stage1_tokens.join(" ");
+  }
+
+  // Event listeners
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      chartMode = btn.getAttribute("data-mode");
+      renderChart();
+    });
+  });
+  document.getElementById("gene-search").addEventListener("input", () => { renderChart(); renderTable(); });
+  document.getElementById("lfc-slider").addEventListener("input", e => {
+    document.getElementById("lfc-val").textContent = parseFloat(e.target.value).toFixed(2);
+    renderChart();
+    renderTable();
+  });
+  document.querySelectorAll("#deg-table th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const col = th.getAttribute("data-sort");
+      if (sortCol === col) sortAsc = !sortAsc; else { sortCol = col; sortAsc = col === "gene"; }
+      renderTable();
+    });
+  });
+
+  renderInspector();
+  renderChart();
+  renderTable();
+})();
+</script>
+</body>
+</html>
