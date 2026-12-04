@@ -1,6 +1,6 @@
-# CellGemma + `colab-mcp` Field Guide, Hello World Notebook & Analyst Skill
+# CellGemma Field Guide: Local Apple Silicon (`MLX`), Google Colab (`colab-mcp`), Biologist & Technologist Guides, and Analyst Skill
 
-A hands-on, empirically verified repository for running Google DeepMind's open biological foundation model [**CellGemma (`google/cellgemma-e4b`)**](https://huggingface.co/google/cellgemma-e4b) on Google Colab via [**`googlecolab/colab-mcp`**](https://github.com/googlecolab/colab-mcp) (Session Proxy mode), plus a portable Agent Skill that turns any MCP-capable coding agent into a disciplined **CellGemma Analyst**.
+A hands-on, empirically verified companion to Google DeepMind's open biological foundation model [**CellGemma (`google/cellgemma-e4b`)**](https://huggingface.co/google/cellgemma-e4b) — covering **private local Apple Silicon inference (`mlx-lm` & `chrispatil/cellgemma-mlx-tuned`)**, **zero-install Google Colab (`L4` / free-tier `T4` via `colab-mcp`)**, **plain-English onboarding for both biologists and technologists**, an **offline interactive HTML report generator**, and a **verified Agent Skill (`skills/cellgemma-analyst`)**.
 
 ---
 

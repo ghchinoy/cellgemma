@@ -14,6 +14,7 @@ Companion references:
 - Full field guide, Colab L4/T4 vs. Apple Silicon M5 benchmarks, and `colab-mcp` friction log: [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 - Local Apple Silicon (`mlx-lm`) benchmark & L4-BF16 fidelity harness: [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py)
 - Local skill verification harness & evaluation guide: [`scripts/exercise_cellgemma_skill.py`](scripts/exercise_cellgemma_skill.py) · [`docs/EVALUATING_THE_SKILL.md`](docs/EVALUATING_THE_SKILL.md)
+- Zero-dependency offline HTML report generator & sample report: [`scripts/render_report.py`](scripts/render_report.py) · [`examples/outputs/cellgemma_sample_report.html`](examples/outputs/cellgemma_sample_report.html)
 - Initial execution blueprint & design decisions: [`docs/PLAN.md`](docs/PLAN.md)
 
 ---
@@ -35,7 +36,8 @@ Companion references:
 ---
 
 ## 3. Visual QA & Artifact Conventions
-- **Visually inspect charts & compiled PDFs:** Whenever generating PNG charts (from Colab `display_data["image/png"]` or local scripts) or compiling Typst PDFs (`docs/BIOLOGIST_START_HERE.pdf`), inspect every PNG and every PDF page via `read_file` before committing (check for clipped/overlapping labels, split tables or code blocks, stretched table justification, and Typst `~` non-breaking space traps). Always report compiled PDF/binary file sizes to the user before committing.
+- **Visually inspect charts, diagrams & compiled PDFs:** Whenever generating PNG charts, Lustrous Graphviz WebP diagrams (`~/projects/graphviz-style/theme/lustrous.gvpr` — render both `-light.webp` and `-dark.webp`, and never put `class="primary"` on both a `subgraph cluster_*` and its inner nodes), or compiling Typst PDFs (`docs/BIOLOGIST_START_HERE.pdf`), inspect every image and PDF page via `read_file` before committing (check for clipped/overlapping labels, split tables or code blocks, stretched table justification, and Typst `~` non-breaking space traps). Always report compiled PDF/binary file sizes to the user before committing.
+- **Offline HTML report hygiene (`scripts/render_report.py`):** Escape `</` as `<\/` inside inline `<script type="application/json">` payloads, verify the embedded JSON parses cleanly, and run `node --check` on the inline JS block before committing.
 - **GitHub Markdown math & doc sync:** Prefer aligned plain-text formula blocks over single-line `$$...$$` LaTeX with `\text{...}`/`\_` in GitHub-rendered Markdown. Keep `docs/BIOLOGIST_START_HERE.md`, `.typ`, and `.pdf` in sync when updating biologist guidance.
 - **Notebook & doc sync:** Keep committed notebooks under `notebooks/` clean of ephemeral execution counts and personal outputs (store lightweight CSV/JSON/PNG evidence in `examples/outputs/`). Keep `README.md`, `docs/FIELD_GUIDE.md`, and `skills/cellgemma-analyst/` in sync whenever new GPU tiers (e.g., A100), serving engines (`vLLM`/`SGLang`/`MLX`), or modalities are benchmarked.
 
@@ -50,4 +52,4 @@ Companion references:
 ## 5. Public-Repo Pre-Commit Audit
 This repository (`ghchinoy/cellgemma`) is public. Before every commit or push, verify:
 1. **Secrets & PII hygiene:** Zero leaked tokens (`hf_...`, `mcpProxyToken`), personal Drive notebook URLs (`colab.research.google.com/drive/...`), or local machine paths (`/home/...`, `/Users/...`).
-2. **Link & schema integrity:** All relative Markdown links resolve to existing files, all `.json`/`.ipynb` files parse cleanly, and every code cell in `notebooks/*.ipynb` passes Python `ast.parse`.
+2. **Link, schema & skill integrity:** All relative Markdown links and HTML `<img src>`/`<source srcset>` paths resolve to existing files, all `.json`/`.ipynb` files parse cleanly, every code cell in `notebooks/*.ipynb` passes Python `ast.parse`, and any edits to `skills/cellgemma-analyst/` pass `scripts/exercise_cellgemma_skill.py --mode fast`.

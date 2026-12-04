@@ -263,6 +263,7 @@ Keeping unpublished RNA-seq profiles and proprietary compound structures on loca
     - *One-click Colab 4-drug + CRISPR notebook:* `notebooks/cellgemma_hello_world.ipynb`
     - *16 GB Mac local 8-bit MLX benchmark:* `scripts/local_cellgemma_bench.py` & `docs/FIELD_GUIDE.md`
     - *32–64 GB Mac 10× consensus & screening:* `github.com/chrispatil/cellgemma-mlx-tuned`
+    - *Offline interactive HTML report (zero install):* `examples/outputs/cellgemma_sample_report.html` (`scripts/render_report.py`)
     - *AI-Agent-assisted screening & Enrichr grounding:* `skills/cellgemma-analyst/SKILL.md`
   ],
 )
