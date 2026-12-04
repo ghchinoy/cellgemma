@@ -1,6 +1,7 @@
 # CellGemma for Biologists & Researchers: Start Here
 
-> A plain-English companion to [Google DeepMind's official CellGemma documentation](https://gemma.ai/models/cellgemma/inference/) and [Hugging Face model card](https://huggingface.co/google/cellgemma-e4b). No GPU programming or LLM background required.
+> A plain-English companion to [Google DeepMind's official CellGemma documentation](https://gemma.ai/models/cellgemma/inference/) and [Hugging Face model card](https://huggingface.co/google/cellgemma-e4b). No GPU programming or LLM background required.  
+> **Prefer a printable lab handout?** Download the 4-page [**Printable PDF (`BIOLOGIST_START_HERE.pdf`)**](BIOLOGIST_START_HERE.pdf) (compiled via Typst from [`BIOLOGIST_START_HERE.typ`](BIOLOGIST_START_HERE.typ)).
 
 ---
 
