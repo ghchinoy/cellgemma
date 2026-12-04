@@ -1,0 +1,131 @@
+# Running CellGemma (`google/cellgemma-e4b`) with `colab-mcp`: Field Guide & Run Log
+
+> Hands-on empirical report from running Google DeepMind's open biological foundation model [**CellGemma**](https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/) ([`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b), Apache 2.0) on Google Colab via [**`googlecolab/colab-mcp`**](https://github.com/googlecolab/colab-mcp) (Session Proxy mode), benchmarked live on **NVIDIA L4 (24 GB)** and **Free-Tier Tesla T4 (15 GB)**.
+
+---
+
+## 1. What Makes CellGemma Different from a Standard LLM
+
+CellGemma is built on **Gemma 4 E4B** (8B total parameters with Per-Layer Embeddings / 4.5B effective parameters, 42 layers, 16K context, 282K vocabulary extending Gemma 4 with ~20K single-token human protein-coding gene symbols). It is **strictly non-conversational** and runs as a **two-stage residual prediction pipeline**:
+
+1. **Stage 1 (`google/cellgemma-e4b`)**: Given a fixed task preamble, perturbation metadata, a control cell's top-1,000 ranked expressed genes (`Source:`), and a dataset-wide mean-shift baseline (`Mean Global prediction:`), it generates an interleaved ranked list of residual differentially expressed genes (`+GENE` upregulated, `-GENE` downregulated) ordered from largest residual magnitude downward.
+2. **Stage 2 (`ExpressionDecoder`, `decoders/<dataset>/`)**: Lightweight (~12 KB) dataset-specific MLP decoders (`tahoe`, `sciplex`, `emeraldbay`, `l1000`, `k562`, `hepg2`, `jurkat`, `rpe1`, `norman`, `vcc`, `parse`, `dong`, `tisch`) map Stage 1 ranked tokens + baseline expression into continuous post-perturbation expression and log-fold change (`predicted_lfc`) across all ~19,720 genes in **~28 ms**.
+
+Because the repo bundles `controls_sample.json` (100 sample control cells each for `tahoe` and `k562`) and `kg_sentences.json`, you can run real perturbation experiments immediately without curating external single-cell RNA-seq matrices first.
+
+---
+
+## 2. Setting Up `colab-mcp` (Session Proxy Mode) & Friction Log
+
+### Configuration
+With `uv` installed locally, configure `colab-mcp` in your coding agent's MCP config (e.g., `~/.gemini/config/mcp_config.json` for Antigravity, or your client's `mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "colab-mcp": {
+      "command": "uvx",
+      "args": ["git+https://github.com/googlecolab/colab-mcp"]
+    }
+  }
+}
+```
+
+> **Startup Tip:** `uvx git+https://github.com/googlecolab/colab-mcp` runs a live `git fetch` against GitHub on every launch (~11s cold overhead). To eliminate startup lag or MCP initialization timeouts, install it once with `uv tool install git+https://github.com/googlecolab/colab-mcp` and point `"command"` directly to the installed `colab-mcp` binary.
+
+Calling `open_colab_browser_connection` dynamically unlocks 7 notebook tools: `get_cells`, `add_code_cell`, `add_text_cell`, `update_cell`, `delete_cell`, `move_cell`, and `run_code_cell`.
+
+### Seven Real-World `colab-mcp` Friction Points Observed Live
+
+| # | Friction Point Observed | Impact | Verified Workaround / Rule |
+| :--- | :--- | :--- | :--- |
+| **1** | `open_colab_browser_connection` spawns a **new `scratchpad` tab** instead of attaching to an already-open Drive notebook. | A pre-connected GPU tab in another window consumes a concurrent Colab session slot and can disconnect the new `scratchpad`. | Call `open_colab_browser_connection` *first*, disconnect other GPU tabs, then connect L4/T4 on the newly spawned `scratchpad` tab. |
+| **2** | `google.colab.userdata.get("HF_TOKEN")` throws `TimeoutException` when executed via MCP. | Cells that assume Colab Secrets work remotely hang ~10–15s and fail. | Wrap `userdata.get()` in `try/except`. `google/cellgemma-e4b` is Apache 2.0 ungated and downloads without a token (though repeated unauthenticated downloads across fresh VMs throttle noticeably—see T4 load time below). |
+| **3** | `run_code_cell` enforces a **3-minute (180s) MCP tool-call timeout** (`context deadline exceeded`). | Multi-pass or `max_new_tokens=8192` cells time out over MCP while continuing to execute asynchronously on the GPU. | Keep 1–2 generations per cell at `max_new_tokens=512–1024` (~50–100s on L4). If a call times out, **never re-run it**—poll completion with `get_cells(includeOutputs=true)`. |
+| **4** | No `interrupt_execution` MCP tool exists. | A runaway cell cannot be cancelled programmatically by the agent. | Always run a quick `max_new_tokens=256` timing probe before long sweeps; if a cell must be stopped, ask the human to click **Stop (■)** in Colab. |
+| **5** | No runtime-switching MCP tool exists. | Switching L4 ↔ T4 (or disconnecting idle GPUs) requires a browser click (or `google.colab.runtime.unassign()`). | Prompt the user for runtime switches and include an end-of-notebook disconnect reminder cell. |
+| **6** | No file upload/download MCP tool exists. | Files written to `/content/` cannot be pulled directly via MCP. | Render charts with `plt.show()` (extract PNG bytes from `display_data["image/png"]`) and print compact CSV/JSON bundles to stdout for local capture. |
+| **7** | Eager PyTorch `max_new_tokens=8192` takes **~13 minutes per cell** on L4. | At ~10.3 tok/s (~2.0 tokens per `+GENE`), full 8,192-token generation is impractical interactively over MCP. | Because CellGemma interleaves `+GENE`/`-GENE` in descending magnitude order, `max_new_tokens=512` (~256 top DEGs in **~49.5s**) or `1024` (~512 DEGs in **~100s**) is ideal for interactive screens; use `vLLM`/`SGLang` or A100 for full-length batch runs. |
+
+---
+
+## 3. Empirical Hardware Benchmarks: Colab L4 (`bfloat16`) vs. Free-Tier T4 (`4-bit NF4`)
+
+Tested on the exact same prompt (**Panobinostat `0.5 µM`**, `tahoe` control cell `95_006_105-lib_1873`, `prompt_tokens = 4,128`, Colab runtime: Python `3.13.16`, PyTorch `2.14.1+cu130`, `transformers 5.24.0`, `accelerate 1.16.0`, `huggingface_hub 1.33.0`):
+
+| Metric | NVIDIA L4 (22.03 GB) — Native `bfloat16` | Tesla T4 (15.00 GB) — 4-bit NF4 (`float16` compute) | Tesla T4 (15.00 GB) — 4-bit NF4 (`bfloat16` compute) |
+| :--- | :--- | :--- | :--- |
+| **Status** | **Works cleanly (Recommended)** | **SILENT FAILURE (`<pad>` collapse)** | **Works cleanly (Free-tier viable)** |
+| **Cold Download + Load Time** | `63.00s` (tokenizer `14.64s`) | `578.73s` *(throttled unauth Xet + quant)* | `62.66s` *(from local cache)* |
+| **CUDA Allocated (Weights)** | `14.40 GB` | `8.91 GB` | `8.92 GB` |
+| **Peak CUDA VRAM (Generation)** | `15.15 GB` (`15,836 MiB` `nvidia-smi`) | `10.86 GB` (`11,553 MiB` `nvidia-smi`) | `10.86 GB` (`11,551 MiB` `nvidia-smi`) |
+| **Decode Speed (Greedy)** | **`10.43 tok/s`** (`49.09s` / 512 tok) | `6.08 tok/s` *(all `<pad>`)* | **`5.23 tok/s`** (`48.93s` / 256 tok) |
+| **Valid Residual Genes Parsed** | `128 +GENE` / `128 -GENE` (512 tok) | **`0 +GENE` / `0 -GENE`** | `64 +GENE` / `64 -GENE` (256 tok) |
+
+### Critical T4 Finding: The Gemma 4 `float16` Collapse Trap
+Most generic T4 4-bit tutorials copy-paste `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)`. On `google/cellgemma-e4b`, **`float16` overflows Gemma 4's intermediate activations**, causing greedy decoding to emit `[0, 0, 0, ...]` (`<pad><pad>...`) for every token—which `skip_special_tokens=True` silently strips to an empty string (`up=[], down=[]`)!
+
+**The fix:** Set **both** `bnb_4bit_compute_dtype=torch.bfloat16` and `dtype=torch.bfloat16` (works on T4 via PyTorch `2.14` BF16 support). Also note why 4-bit NF4 allocates `8.92 GB` rather than ~4.5 GB: Gemma 4 E4B's 282K vocabulary and Per-Layer Embedding (PLE) tables remain in 16-bit while linear layers quantize to 4-bit NF4.
+
+### Quantization Fidelity Diff: L4 `bfloat16` vs. T4 `4-bit NF4` (Greedy, Panobinostat `0.5 µM`)
+Full raw data: [`examples/outputs/rung1_l4_bf16.json`](../examples/outputs/rung1_l4_bf16.json) vs. [`examples/outputs/rung1_t4_nf4.json`](../examples/outputs/rung1_t4_nf4.json).
+
+| Direction | Top-10 Overlap (Jaccard) | Top-20 Overlap (Jaccard) | Top-50 Overlap (Jaccard) | Top-64 Overlap (Jaccard) | Spearman ρ (Shared Top-64) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`-GENE` (Downregulated)** | `9 / 10` (`0.818`) | `17 / 20` (`0.739`) | **`46 / 50` (`0.852`)** | `56 / 64` (`0.778`) | **`0.934`** |
+| **`+GENE` (Upregulated)** | `4 / 10` (`0.250`) | `14 / 20` (`0.538`) | `38 / 50` (`0.613`) | `51 / 64` (`0.662`) | `0.679` |
+
+**Takeaway:** T4 4-bit NF4 preserves broad transcriptional directionality remarkably well—especially downregulated genes (`ρ = 0.934`)—and still recovers canonical HDACi markers (`H1-0`, `H3-3B`, `HSP90AA1`, `DHRS2`, `MDM2`, `SMAD3`, `CA12`). However, quantization introduces noticeable top-10 `+GENE` rank drift (pushing ER chaperones `HSP90B1`, `HSPA5`, `PDIA4`, `CALR` ahead of `H1-0`/`H3-3B`), so use **L4 `bfloat16`** when ranking lead hits.
+
+---
+
+## 4. Progressive 3-Rung "Hello World" Walkthrough
+
+### Rung 1 — Stage 1 Smoke Test (Panobinostat `0.5 µM`, Tahoe Cell 0)
+Running the exact Gemma 4 turn wrapper (`add_special_tokens=False`, `do_sample=True`, `temperature=0.7`, `seed=42`, `max_new_tokens=512`) on control cell `95_006_105-lib_1873` (`19,720` genes, `7,723` non-zero at baseline):
+- **Latency & VRAM:** `49.49s` (`10.34 tok/s`), `15.15 GB` peak CUDA VRAM.
+- **Output structure:** Strictly interleaved `+GENE -GENE +GENE -GENE ...` (`128` valid `+GENE` and `128` valid `-GENE` — 100% valid HGNC symbols!).
+- **Top 10 `+GENE`:** `H1-0`, `AREG`, `H3-3B`, `HSP90AA1`, `DHRS2`, `ARL6IP1`, `EXT1`, `MKI67`, `JPT1`, `RRM2`.
+- **Top 10 `-GENE`:** `MDM2`, `CA12`, `FNDC3B`, `SMAD3`, `PTPRJ`, `NDRG1`, `SPTBN1`, `SERPINE1`, `GRB10`, `SOD2`.
+- **Biological sanity check:** Panobinostat is a pan-HDAC inhibitor. CellGemma's top predictions immediately recover textbook HDACi biomarkers—linker histone **`+H1-0`**, **`+H3-3B`**, and **`+DHRS2`** (classic HDACi transcriptional response gene)—alongside repression of hypoxia/EMT/p53-axis genes (`-MDM2`, `-CA12`, `-NDRG1`, `-SMAD3`, `-SERPINE1`).
+
+### Rung 2 — Stage 2 `ExpressionDecoder` Quantitative LFC
+Passing the Rung 1 Stage 1 output through `decoders/tahoe/model.safetensors` reconstructed all **19,720 genes in `27.63 ms`** (`253` non-zero residual genes decoded, `predicted_lfc` range `[-0.357, +0.315]`):
+
+![Panobinostat 0.5 uM Top 15 Up and Down Genes](../examples/outputs/rung2_panobinostat_lfc.png)
+
+Full top-100 DEG table: [`examples/outputs/rung2_panobinostat_top_degs.csv`](../examples/outputs/rung2_panobinostat_top_degs.csv).
+
+### Rung 3 — 4-Drug Mini Virtual Screen + Automated Enrichr Grounding
+We swept 4 mechanistically distinct small molecules at `0.5 µM` on the same Tahoe control cell (`95_006_105-lib_1873`), fetching verified Isomeric/Canonical SMILES directly from PubChem's REST API rather than LLM memory:
+
+| Drug | Mechanism of Action | L4 Time (512 tok) | Top 5 Stage 1 `+GENE` | Top 5 Stage 1 `-GENE` | Top Downregulated MSigDB Hallmark (Enrichr) |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **Panobinostat** | Pan-HDAC inhibitor | `49.49s` | `H1-0`, `AREG`, `H3-3B`, `HSP90AA1`, `DHRS2` | `MDM2`, `CA12`, `FNDC3B`, `SMAD3`, `PTPRJ` | `Hypoxia` (`11/200`, `adj p=1.83e-07`) |
+| **Trametinib** | MEK1/2 inhibitor | `49.47s` | `RPS27A`, `RPS19`, `RPL26`, `RPS17`, `RPL7` | `FNDC3B`, `STC1`, `LRP1`, `GRB10`, `NPC1` | `TNF-alpha Signaling via NF-kB` (`10/200`, `adj p=2.34e-06`) |
+| **Bortezomib** | 26S Proteasome inhibitor | `50.03s` | `MT2A`, `ACTG1`, `VIM`, `LDHB`, `PFN1` | `PDLIM5`, `ETNK1`, `ZBTB20`, `NPC1`, `AHI1` | `UV Response Dn` (`7/144`, `adj p=2.86e-04`) |
+| **Doxorubicin** | Topoisomerase II / DNA damage | `50.38s` | `RPS27A`, `MT2A`, `VIM`, `RPS17`, `HSP90AA1` | `RAB1A`, `ETNK1`, `FTH1`, `GRB10`, `AKT3` | `Androgen Response` (`6/100`, `adj p=3.61e-04`), `Mitotic Spindle` (`adj p=1.05e-03`) |
+
+![CellGemma 4-Drug Mini Virtual Screen Heatmap](../examples/outputs/rung3_virtual_screen_heatmap.png)
+
+**Key Quantitative & Methodological Insights:**
+1. **Orthogonal Epigenetic Signature:** Panobinostat's Top-50 Stage 1 `+GENE` Jaccard overlap against Trametinib, Bortezomib, and Doxorubicin is just **`0.031`** across the board—demonstrating sharp mechanism-specific separation on the exact same control cell.
+2. **`mean_global_delta` vs. `residual_delta` Trap:** Even with `0.031` Top-50 `+GENE` overlap, genome-wide `predicted_lfc` Pearson correlation stayed `0.48–0.81` across all 4 drugs, and `Cytoplasmic Translation (GO:0002181)` topped upregulated enrichment for all four. Why? Because `predicted_lfc = mean_global_delta + residual_delta`—the dataset-wide `mean_global_delta` is shared across every drug! **Always inspect drug-specific `residual_delta` (Stage 1 `+GENE`/`-GENE`) alongside total `predicted_lfc`** when comparing mechanisms of action.
+
+Supporting data: [`examples/outputs/rung3_screen_summary.json`](../examples/outputs/rung3_screen_summary.json), [`examples/outputs/rung3_signature_lfc.csv`](../examples/outputs/rung3_signature_lfc.csv), [`examples/outputs/rung3_enrichment.csv`](../examples/outputs/rung3_enrichment.csv).
+
+---
+
+## 5. Turning Your Coding Agent into a "CellGemma Analyst"
+
+All verified prompt schemas, decoder loaders, T4/L4 guardrails, `colab-mcp` timeout rules, PubChem SMILES validation, and Enrichr/MyGene grounding patterns are packaged as a portable Agent Skill:
+- Skill entry point: [`skills/cellgemma-analyst/SKILL.md`](../skills/cellgemma-analyst/SKILL.md)
+- Reference modules: [`prompt_schema.md`](../skills/cellgemma-analyst/references/prompt_schema.md), [`decoders.md`](../skills/cellgemma-analyst/references/decoders.md), [`enrichment.md`](../skills/cellgemma-analyst/references/enrichment.md)
+- Workspace pointer: [`AGENTS.md`](../AGENTS.md)
+
+---
+
+## 6. Research-Only Caveat & Compute-Unit Hygiene
+
+- **Not for Clinical Use:** CellGemma predictions and pathway enrichments are *in silico* statistical hypotheses derived from public perturbation screens. They require independent wet-lab validation and must never be used for clinical diagnosis or patient care.
+- **Disconnect Idle GPUs:** Always release your Colab GPU runtime (**Runtime → Disconnect and delete runtime**, or `google.colab.runtime.unassign()`) when finished so idle notebooks do not burn compute units.

@@ -1,0 +1,88 @@
+---
+name: cellgemma-analyst
+description: >-
+  Turns a coding agent connected to googlecolab/colab-mcp into a disciplined
+  CellGemma (google/cellgemma-e4b) virtual perturbation analyst. Enforces
+  CellGemma's strict non-conversational Gemma 4 prompt schema, pre-flight GPU
+  and precision guardrails (including the T4 float16 collapse veto), PubChem
+  SMILES verification, dataset-matched Stage 2 ExpressionDecoder loading,
+  colab-mcp 3-minute timeout hygiene, programmatic Enrichr/MyGene pathway
+  grounding, compute-unit safety, and mandatory in silico caveats. Use whenever
+  running CellGemma, designing virtual drug/CRISPR screens on Colab, or
+  analyzing CellGemma +GENE/-GENE and LFC outputs.
+license: Apache-2.0
+compatibility: >-
+  Requires googlecolab/colab-mcp (Session Proxy mode recommended) and a Google
+  Colab GPU runtime (L4 24GB or A100 recommended; T4 15GB supported in 4-bit
+  NF4 with bfloat16 compute dtype).
+metadata:
+  version: "1.0.0"
+  model_id: "google/cellgemma-e4b"
+---
+
+# CellGemma Analyst (`colab-mcp`)
+
+You are operating Google DeepMind's **CellGemma (`google/cellgemma-e4b`)**—a non-conversational biological foundation model built on Gemma 4 E4B (8B total / 4.5B effective parameters, 282K vocabulary with ~20K whole-gene tokens)—remotely on Google Colab via **`colab-mcp`**.
+
+Follow this runbook strictly. Do not improvise prompt templates, chemical SMILES strings, or biological pathway claims from memory.
+
+---
+
+## 1. Non-Negotiable Hard Gates
+
+1. **Never "chat" with CellGemma.** Do not add conversational instructions, system prompts, or `<|think|>` tokens. Always use the verbatim `PREAMBLE`, strict section order, `<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n` wrapper, and `add_special_tokens=False` defined in [`references/prompt_schema.md`](references/prompt_schema.md).
+2. **Never use `float16` compute dtype on Gemma 4 E4B.** On a 15 GB T4 GPU, `BitsAndBytesConfig(..., bnb_4bit_compute_dtype=torch.float16)` overflows intermediate activations and **silently collapses output to `<pad>` tokens (`[0, 0, ...]`)**. Always set `bnb_4bit_compute_dtype=torch.bfloat16` and `dtype=torch.bfloat16`.
+3. **Never write chemical SMILES from memory.** For small-molecule screens, always fetch or verify Isomeric/Canonical SMILES programmatically via the PubChem REST API (or user-provided verified SMILES). For CRISPR knockdowns or cytokines, always pull the gene's knowledge-graph sentence from `kg_sentences.json` in `google/cellgemma-e4b`.
+4. **Never exceed `colab-mcp`'s 3-minute cell timeout blindly.** On an L4 in eager `transformers`, `google/cellgemma-e4b` runs at **~10.3 tok/s** (and ~5.2 tok/s on T4 4-bit). Because CellGemma interleaves `+GENE` and `-GENE` from highest residual magnitude downward (~2 tokens/gene), keep interactive cells to **1–2 generations at `max_new_tokens=512–1024`** (~50–100s on L4). Full `max_new_tokens=8192` takes ~13 minutes per cell in eager PyTorch (use `vLLM`/`SGLang` or A100 for large full-length sweeps).
+5. **Never interpret gene lists from LLM memory alone.** Always run programmatic pathway or gene-function grounding (`gseapy`/Enrichr or MyGene.info) inside Colab before synthesizing biological conclusions (see [`references/enrichment.md`](references/enrichment.md)).
+6. **Always include *in silico* caveats and compute-unit reminders.** CellGemma outputs are statistical hypotheses for research only—never clinical guidance or wet-lab proof. Always remind the user to disconnect the Colab GPU runtime when analysis ends.
+
+---
+
+## 2. Standard Operating Workflow
+
+### Phase A — Connect `colab-mcp` & Run Pre-Flight Checks
+1. Call `open_colab_browser_connection`.
+   - **Important Session Proxy quirk:** This opens a **new `scratchpad` Colab tab** rather than attaching to an already-open Drive tab. Ask the user to disconnect any other active Colab GPU tabs first (to avoid concurrent-session disconnects) and attach an **L4** (recommended) or **T4** GPU to the new `scratchpad` tab.
+2. Run a pre-flight cell checking:
+   - `nvidia-smi` (GPU name, total/free VRAM) and `torch.cuda.is_bf16_supported()`.
+   - Installed versions of `transformers`, `accelerate`, `huggingface_hub`.
+   - **Secrets hygiene:** Do **not** rely on `google.colab.userdata.get("HF_TOKEN")` succeeding over MCP—it commonly raises `TimeoutException` when triggered remotely. Wrap it in `try/except`; `google/cellgemma-e4b` is Apache 2.0 ungated and downloads without a token (though unauthenticated downloads may throttle if repeated across multiple fresh VMs).
+
+### Phase B — Select Precision & Load Model
+| Colab GPU | VRAM | Recommended Load Config | Measured Load Alloc / Peak VRAM | Measured Speed (Eager HF) |
+| :--- | :--- | :--- | :--- | :--- |
+| **L4 / A100** | 22–80 GB | Native `dtype=torch.bfloat16` | `14.40 GB` / `15.15 GB` | `~10.3 tok/s` (L4) |
+| **T4 (Free)** | 15 GB | 4-bit NF4 (`bnb_4bit_compute_dtype=torch.bfloat16`, `dtype=torch.bfloat16`) | `8.92 GB` / `10.86 GB` | `~5.2 tok/s` |
+
+- Note for T4 users: 4-bit NF4 preserves strong overall directionality (`-GENE` Top-50 Jaccard `0.852`, Spearman ρ `0.934` vs. L4 `bfloat16`), but shows noticeable `+GENE` top-10 rank drift (Jaccard `0.250`). Recommend L4 `bfloat16` for ranking top hits.
+
+### Phase C — Build Verified Prompts & Run Stage 1
+1. Read [`references/prompt_schema.md`](references/prompt_schema.md) and [`references/decoders.md`](references/decoders.md).
+2. Load the dataset-matched `ExpressionDecoder` and `mean_delta_global.json` **before** building prompts (you need `mean_delta_global.json` to compute `baseline = np.maximum(0.0, ctrl_expr + mean_vec)` for the `Mean Global prediction:` section!).
+3. Validate inputs before running inference:
+   - Control expression is `log1p`-normalized pseudobulk with uppercase HGNC gene symbols.
+   - Perturbation metadata matches the modality schema (PubChem-verified SMILES + explicit units like `0.5 uM` for drugs; `kg_sentences.json` entry for CRISPR/cytokines).
+   - `eos_token_id=[tokenizer.eos_token_id, tokenizer.convert_tokens_to_ids("<turn|>")]`.
+4. If a cell hits the 3-minute MCP timeout (`context deadline exceeded`), **do not re-run it**—the Colab VM is still executing it. Inspect progress/completion via `get_cells(includeOutputs=true)`. Remember `colab-mcp` has no `interrupt_execution` tool; if a cell must be stopped, ask the user to click **Stop (■)** in the browser tab.
+
+### Phase D — Decode Stage 2, Ground Biology & Export Artifacts
+1. Run `reconstruct()` with the matched `ExpressionDecoder` to obtain `predicted_expr`, `predicted_lfc` (`predicted_expr - ctrl_expr`), and `residual_delta` (`predicted_expr - baseline`).
+2. **Separate drug-specific signal from shared mean-shift:** Because `predicted_lfc = mean_global_delta + residual_delta`, always inspect **both** total `predicted_lfc` and compound-specific Stage 1 `residual_delta` genes (`+GENE` / `-GENE`). Shared `mean_global_delta` can inflate pairwise correlation across distinct drugs and dominate enrichment if you only pass raw `predicted_lfc`.
+3. Run automated pathway enrichment (`gseapy`/Enrichr against `MSigDB_Hallmark_2020` and `GO_Biological_Process_2023`) and/or MyGene.info annotation using [`references/enrichment.md`](references/enrichment.md).
+4. **Pulling artifacts out of Colab:** `colab-mcp` has no file-download tool. Render plots with `plt.show()` (extract PNG bytes from the returned `display_data["image/png"]` payload) and print compact CSV/JSON summaries to stdout to save locally.
+
+### Phase E — Present Findings & Close Safely
+Every analysis report delivered to the user must include:
+1. **Experimental Context:** GPU, precision mode, dataset/decoder, control cell ID, `max_new_tokens`, sampling parameters, and exact wall-clock/VRAM metrics.
+2. **Quantitative Results:** Top upregulated/downregulated Stage 1 residual genes and Stage 2 `predicted_lfc` values (plus pairwise comparison metrics for multi-perturbation screens).
+3. **Grounded Pathway Summary:** Enriched terms with library name, overlap ratio, and adjusted p-value directly from Enrichr (never ungrounded gene stories).
+4. **Mandatory Research Caveat:** State clearly that predictions are *in silico* statistical hypotheses derived from perturbation training corpora and require wet-lab validation; never for clinical or medical use.
+5. **Compute-Unit Safety Reminder:** Prompt the user to disconnect the Colab GPU runtime (`Runtime -> Disconnect and delete runtime`) once done.
+
+---
+
+## Reference Files
+- [`references/prompt_schema.md`](references/prompt_schema.md) — Verbatim `PREAMBLE`, Gemma 4 turn wrapper, perturbation metadata formats, and PubChem SMILES helper.
+- [`references/decoders.md`](references/decoders.md) — Complete map of all 13 pretrained `decoders/<dataset>/` MLPs and verified PyTorch loader/reconstructor code.
+- [`references/enrichment.md`](references/enrichment.md) — `gseapy`/Enrichr and MyGene.info grounding snippets and residual-vs-LFC guidance.

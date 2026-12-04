@@ -1,0 +1,340 @@
+{
+  "cell_id": "95_006_105-lib_1873",
+  "dataset": "tahoe",
+  "concentration": "0.5 uM",
+  "max_new_tokens": 512,
+  "drugs": {
+    "Panobinostat": {
+      "moa": "HDAC inhibitor",
+      "smiles": "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)NO)cc1",
+      "stats": {
+        "prompt_tokens": 4128,
+        "new_tokens": 512,
+        "hit_eos": false,
+        "elapsed_s": 49.49,
+        "tok_per_s": 10.34,
+        "peak_vram_gb": 15.15
+      },
+      "top15_up_stage1": [
+        "H1-0",
+        "AREG",
+        "H3-3B",
+        "HSP90AA1",
+        "DHRS2",
+        "ARL6IP1",
+        "EXT1",
+        "MKI67",
+        "JPT1",
+        "RRM2",
+        "ZSWIM6",
+        "MYH9",
+        "TOP2A",
+        "CALM1",
+        "DDX5"
+      ],
+      "top15_down_stage1": [
+        "MDM2",
+        "CA12",
+        "FNDC3B",
+        "SMAD3",
+        "PTPRJ",
+        "NDRG1",
+        "SPTBN1",
+        "SERPINE1",
+        "GRB10",
+        "SOD2",
+        "GBE1",
+        "TRPM7",
+        "CBLB",
+        "PARD3",
+        "KANSL1"
+      ],
+      "top10_up_lfc": {
+        "MYH9": 0.31470000743865967,
+        "HSP90AA1": 0.2793000042438507,
+        "HSPA8": 0.2184000015258789,
+        "AREG": 0.2150000035762787,
+        "ARL6IP1": 0.210099995136261,
+        "NCL": 0.20880000293254852,
+        "PLEC": 0.20630000531673431,
+        "MKI67": 0.19329999387264252,
+        "EXT1": 0.19110000133514404,
+        "H3-3B": 0.19020000100135803
+      },
+      "top10_down_lfc": {
+        "FNDC3B": -0.3573000133037567,
+        "SERPINE1": -0.3379000127315521,
+        "NDRG1": -0.3140000104904175,
+        "MDM2": -0.2955999970436096,
+        "CA12": -0.28940001130104065,
+        "PARD3": -0.24639999866485596,
+        "GRB10": -0.24279999732971191,
+        "PDE4D": -0.24230000376701355,
+        "SMAD3": -0.23999999463558197,
+        "PTK2": -0.23280000686645508
+      }
+    },
+    "Trametinib": {
+      "moa": "MEK1/2 inhibitor",
+      "smiles": "CC1=C2C(=C(N(C1=O)C)NC3=C(C=C(C=C3)I)F)C(=O)N(C(=O)N2C4=CC=CC(=C4)NC(=O)C)C5CC5",
+      "stats": {
+        "prompt_tokens": 4165,
+        "new_tokens": 512,
+        "hit_eos": false,
+        "elapsed_s": 49.47,
+        "tok_per_s": 10.35,
+        "peak_vram_gb": 15.15
+      },
+      "top15_up_stage1": [
+        "RPS27A",
+        "RPS19",
+        "RPL26",
+        "RPS17",
+        "RPL7",
+        "RPL23",
+        "RPS16",
+        "RPS6",
+        "RPS8",
+        "RPL19",
+        "RPL31",
+        "DSTN",
+        "RPL18",
+        "RPL11",
+        "FTL"
+      ],
+      "top15_down_stage1": [
+        "FNDC3B",
+        "STC1",
+        "LRP1",
+        "GRB10",
+        "NPC1",
+        "ARHGAP5",
+        "VCL",
+        "IRAK2",
+        "ELL2",
+        "PTPN12",
+        "FTH1",
+        "BTG1",
+        "FMNL2",
+        "ARHGAP26",
+        "RICTOR"
+      ],
+      "top10_up_lfc": {
+        "RPL26": 0.26919999718666077,
+        "RPS12": 0.2651999890804291,
+        "RPS19": 0.26080000400543213,
+        "RPL23": 0.2563999891281128,
+        "RPS17": 0.25540000200271606,
+        "RPS6": 0.24650000035762787,
+        "RPS3": 0.24650000035762787,
+        "RPL7": 0.24459999799728394,
+        "NCL": 0.23849999904632568,
+        "RPS8": 0.23240000009536743
+      },
+      "top10_down_lfc": {
+        "FNDC3B": -0.37040001153945923,
+        "GRB10": -0.2621000111103058,
+        "VCL": -0.25130000710487366,
+        "MT-CO3": -0.24879999458789825,
+        "LRP1": -0.23499999940395355,
+        "MT-ND1": -0.23330000042915344,
+        "ARHGAP5": -0.2215999960899353,
+        "STC1": -0.22120000422000885,
+        "FMNL2": -0.21539999544620514,
+        "RICTOR": -0.21359999477863312
+      }
+    },
+    "Bortezomib": {
+      "moa": "Proteasome inhibitor",
+      "smiles": "B([C@H](CC(C)C)NC(=O)[C@H](CC1=CC=CC=C1)NC(=O)C2=NC=CN=C2)(O)O",
+      "stats": {
+        "prompt_tokens": 4146,
+        "new_tokens": 512,
+        "hit_eos": false,
+        "elapsed_s": 50.03,
+        "tok_per_s": 10.23,
+        "peak_vram_gb": 15.15
+      },
+      "top15_up_stage1": [
+        "MT2A",
+        "ACTG1",
+        "VIM",
+        "LDHB",
+        "PFN1",
+        "RPS17",
+        "NPM1",
+        "RPS6",
+        "RPS27A",
+        "RPL19",
+        "HSP90AB1",
+        "RPLP1",
+        "FTL",
+        "PTMA",
+        "RPL23"
+      ],
+      "top15_down_stage1": [
+        "PDLIM5",
+        "ETNK1",
+        "ZBTB20",
+        "NPC1",
+        "AHI1",
+        "VCL",
+        "FNDC3A",
+        "VMP1",
+        "APPBP2",
+        "GPCPD1",
+        "FTH1",
+        "PTPRM",
+        "NCOA2",
+        "ARIH1",
+        "ADGRG6"
+      ],
+      "top10_up_lfc": {
+        "HSP90AB1": 0.3337000012397766,
+        "NPM1": 0.3199999928474426,
+        "MT2A": 0.27549999952316284,
+        "NCL": 0.2736999988555908,
+        "RPS17": 0.2500999867916107,
+        "RPS6": 0.2493000030517578,
+        "FTL": 0.2303999960422516,
+        "RPL23": 0.22169999778270721,
+        "VIM": 0.21480000019073486,
+        "RPL19": 0.21330000460147858
+      },
+      "top10_down_lfc": {
+        "MT-CO3": -0.3427000045776367,
+        "ZBTB20": -0.26429998874664307,
+        "VCL": -0.25029999017715454,
+        "PDLIM5": -0.243599995970726,
+        "MT-ND1": -0.2402999997138977,
+        "ETNK1": -0.23270000517368317,
+        "NPC1": -0.20999999344348907,
+        "FTH1": -0.2029999941587448,
+        "VMP1": -0.20190000534057617,
+        "ARIH1": -0.1964000016450882
+      }
+    },
+    "Doxorubicin": {
+      "moa": "Topoisomerase II / DNA damage",
+      "smiles": "C[C@H]1[C@H]([C@H](C[C@@H](O1)O[C@H]2C[C@@](CC3=C2C(=C4C(=C3O)C(=O)C5=C(C4=O)C(=CC=C5)OC)O)(C(=O)CO)O)N)O",
+      "stats": {
+        "prompt_tokens": 4186,
+        "new_tokens": 512,
+        "hit_eos": false,
+        "elapsed_s": 50.38,
+        "tok_per_s": 10.16,
+        "peak_vram_gb": 15.15
+      },
+      "top15_up_stage1": [
+        "RPS27A",
+        "MT2A",
+        "VIM",
+        "RPS17",
+        "HSP90AA1",
+        "RPL23",
+        "RPS16",
+        "RPS6",
+        "RPL31",
+        "RPL19",
+        "HSP90AB1",
+        "RPS19",
+        "RPL18",
+        "NPM1",
+        "FTL"
+      ],
+      "top15_down_stage1": [
+        "RAB1A",
+        "ETNK1",
+        "FTH1",
+        "GRB10",
+        "AKT3",
+        "PTPRJ",
+        "VCL",
+        "FBXL2",
+        "ARIH1",
+        "TMEM165",
+        "KCTD9",
+        "ARHGAP5",
+        "COPA",
+        "SOS2",
+        "IBTK"
+      ],
+      "top10_up_lfc": {
+        "HSP90AB1": 0.3310000002384186,
+        "NPM1": 0.28850001096725464,
+        "HSP90AA1": 0.2752000093460083,
+        "NCL": 0.2703000009059906,
+        "MT2A": 0.26820001006126404,
+        "RPL23": 0.2563999891281128,
+        "RPS17": 0.25540000200271606,
+        "RPS6": 0.24650000035762787,
+        "RPS3": 0.24650000035762787,
+        "RPS27A": 0.2312999963760376
+      },
+      "top10_down_lfc": {
+        "MT-CO3": -0.34769999980926514,
+        "MT-ND1": -0.30250000953674316,
+        "RAB1A": -0.28060001134872437,
+        "GRB10": -0.2621000111103058,
+        "AKT3": -0.2538999915122986,
+        "VCL": -0.25130000710487366,
+        "PTPRJ": -0.24289999902248383,
+        "FTH1": -0.24009999632835388,
+        "ETNK1": -0.23739999532699585,
+        "ARIH1": -0.2224999964237213
+      }
+    }
+  },
+  "lfc_pearson_corr": {
+    "Panobinostat": {
+      "Panobinostat": 1.0,
+      "Trametinib": 0.517,
+      "Bortezomib": 0.482,
+      "Doxorubicin": 0.529
+    },
+    "Trametinib": {
+      "Panobinostat": 0.517,
+      "Trametinib": 1.0,
+      "Bortezomib": 0.707,
+      "Doxorubicin": 0.757
+    },
+    "Bortezomib": {
+      "Panobinostat": 0.482,
+      "Trametinib": 0.707,
+      "Bortezomib": 1.0,
+      "Doxorubicin": 0.811
+    },
+    "Doxorubicin": {
+      "Panobinostat": 0.529,
+      "Trametinib": 0.757,
+      "Bortezomib": 0.811,
+      "Doxorubicin": 1.0
+    }
+  },
+  "top50_up_jaccard": {
+    "Panobinostat": {
+      "Panobinostat": 1.0,
+      "Trametinib": 0.031,
+      "Bortezomib": 0.031,
+      "Doxorubicin": 0.031
+    },
+    "Trametinib": {
+      "Panobinostat": 0.031,
+      "Trametinib": 1.0,
+      "Bortezomib": 0.429,
+      "Doxorubicin": 0.587
+    },
+    "Bortezomib": {
+      "Panobinostat": 0.031,
+      "Trametinib": 0.429,
+      "Bortezomib": 1.0,
+      "Doxorubicin": 0.562
+    },
+    "Doxorubicin": {
+      "Panobinostat": 0.031,
+      "Trametinib": 0.587,
+      "Bortezomib": 0.562,
+      "Doxorubicin": 1.0
+    }
+  }
+}
