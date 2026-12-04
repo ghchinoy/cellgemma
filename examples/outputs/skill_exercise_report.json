@@ -1,0 +1,122 @@
+{
+  "skill": "cellgemma-analyst",
+  "mode": "full",
+  "summary": {
+    "pass": 8,
+    "skip": 0,
+    "fail": 0
+  },
+  "checks": [
+    {
+      "check": "1. skill_manifest_and_links",
+      "status": "PASS",
+      "elapsed_ms": 1.0,
+      "details": {
+        "files_checked": 4,
+        "summary": "4 skill markdown files, 0 broken links, 0 leaks"
+      }
+    },
+    {
+      "check": "2. host_preflight_path_a1",
+      "status": "PASS",
+      "elapsed_ms": 34.2,
+      "details": {
+        "platform": "darwin",
+        "chip": "Apple M5",
+        "ram_gb": 32,
+        "memory_free_pct": "56%",
+        "competing_model_procs": [],
+        "summary": "Apple M5 (32 GB, free=56%, competing_procs=0)"
+      }
+    },
+    {
+      "check": "3. pubchem_smiles_gate",
+      "status": "PASS",
+      "elapsed_ms": 796.3,
+      "details": {
+        "compounds": {
+          "Panobinostat": "CC1=C(C2=CC=CC=C2N1)CCNCC3=CC=C(C=C3)/C=C/C(=O)NO",
+          "Trametinib": "CC1=C2C(=C(N(C1=O)C)NC3=C(C=C(C=C3)I)F)C(=O)N(C(=O)N2C4=CC=CC(=C4)NC(=O)C)C5CC5"
+        },
+        "summary": "Verified 2 SMILES via PubChem REST API"
+      }
+    },
+    {
+      "check": "4. prompt_schema_4128_tokens",
+      "status": "PASS",
+      "elapsed_ms": 2457.1,
+      "details": {
+        "cell_id": "95_006_105-lib_1873",
+        "prompt_tokens": 4128,
+        "eot_token_id": 106,
+        "kg_genes_available": 19881,
+        "summary": "prompt_tokens=4128 (exact), eot=106, 19,881 KG entries"
+      }
+    },
+    {
+      "check": "5. stage2_numpy_decoder_parity",
+      "status": "PASS",
+      "elapsed_ms": 465.0,
+      "details": {
+        "genes_verified": 100,
+        "max_abs_diff_residual": 3.83e-07,
+        "max_abs_diff_lfc": 3.53e-07,
+        "summary": "100 genes matched Colab PyTorch CSV (max_diff=3.53e-07)"
+      }
+    },
+    {
+      "check": "6. mygene_grounding_gate",
+      "status": "PASS",
+      "elapsed_ms": 259.9,
+      "details": {
+        "grounded_symbols": [
+          "DHRS2",
+          "H1-0",
+          "MDM2"
+        ],
+        "summary": "Verified live MyGene.info grounding for H1-0, DHRS2, MDM2"
+      }
+    },
+    {
+      "check": "7. phase_e_report_contract",
+      "status": "PASS",
+      "elapsed_ms": 0.0,
+      "details": {
+        "positive_errors": [],
+        "negative_gates_caught": 3,
+        "summary": "Compliant report passed; non-compliant report caught all 3 missing gates"
+      }
+    },
+    {
+      "check": "8. live_local_mlx_e2e",
+      "status": "PASS",
+      "elapsed_ms": 17251.3,
+      "details": {
+        "max_new_tokens": 64,
+        "decode_tok_per_s": 11.45,
+        "peak_mlx_gib": 15.19,
+        "parsed_up": 16,
+        "parsed_down": 16,
+        "top_5_up": [
+          "HSP90AA1",
+          "H1-0",
+          "H3-3B",
+          "DHRS2",
+          "ARL6IP1"
+        ],
+        "top_5_down": [
+          "MDM2",
+          "CA12",
+          "SMAD3",
+          "PTPRJ",
+          "FNDC3B"
+        ],
+        "lfc_range": [
+          -0.204,
+          0.191
+        ],
+        "summary": "+16/-16 valid DEGs @ 11.45 tok/s (15.19 GiB MLX), LFC decoded"
+      }
+    }
+  ]
+}

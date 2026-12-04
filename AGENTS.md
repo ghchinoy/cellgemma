@@ -12,6 +12,7 @@ Companion references:
 - Biologist-first onboarding guide & printable Typst PDF: [`docs/BIOLOGIST_START_HERE.md`](docs/BIOLOGIST_START_HERE.md) · [`docs/BIOLOGIST_START_HERE.typ`](docs/BIOLOGIST_START_HERE.typ) · [`docs/BIOLOGIST_START_HERE.pdf`](docs/BIOLOGIST_START_HERE.pdf)
 - Full field guide, Colab L4/T4 vs. Apple Silicon M5 benchmarks, and `colab-mcp` friction log: [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 - Local Apple Silicon (`mlx-lm`) benchmark & L4-BF16 fidelity harness: [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py)
+- Local skill verification harness & evaluation guide: [`scripts/exercise_cellgemma_skill.py`](scripts/exercise_cellgemma_skill.py) · [`docs/EVALUATING_THE_SKILL.md`](docs/EVALUATING_THE_SKILL.md)
 - Initial execution blueprint & design decisions: [`docs/PLAN.md`](docs/PLAN.md)
 
 ---
