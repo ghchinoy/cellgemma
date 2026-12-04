@@ -1,0 +1,30 @@
+// Semantic Graphviz diagram: Where CellGemma sits in the biology & drug-discovery lifecycle
+digraph {
+  rankdir = LR;
+  label = "Where CellGemma Sits in Biology & Drug Discovery (You Are Here)";
+
+  subgraph cluster_cellgemma {
+    label = "YOU ARE HERE: Pre-Wet-Lab In Silico Discovery (CellGemma)";
+
+    s1 [label="1. Target ID &\nHypothesis Gen\n(CRISPRi / CRISPRa / Cytokines)", class="primary"];
+    s2 [label="2. Hit Triage &\nMoA Exploration\n(100-320 Drugs, 10x Replicates)", class="primary"];
+  }
+
+  subgraph cluster_domains {
+    label = "Where CellGemma Applies";
+    d1 [label="Oncology & CAR T\n(tahoe, sciplex, tisch)", class="positive"];
+    d2 [label="Immunology & Cytokines\n(dong, parse PBMCs)", class="positive"];
+    d3 [label="Gene Interactions & hESC\n(k562, hepg2, rpe1, norman, vcc)", class="positive"];
+  }
+
+  s3 [label="3. Wet-Lab Validation\n(qPCR, 96-well Assays,\nPerturb-seq, In Vivo)", class="store"];
+  s4 [label="4. Clinical Trials &\nPatient Care\n(Out of Scope — MedGemma 2)", class="warning"];
+
+  d1 -> s2 [class="weak"];
+  d2 -> s1 [class="weak"];
+  d3 -> s1 [class="weak"];
+
+  s1 -> s2 [label="prioritize\ncandidates", class="primary"];
+  s2 -> s3 [label="CSV / .h5ad\nhandoff", class="positive"];
+  s3 -> s4 [label="validated\ntherapeutics", class="weak"];
+}
