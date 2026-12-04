@@ -117,8 +117,23 @@ If you run Gemma 4 26B-A4B or DiffusionGemma 26B-A4B locally via SSD-streaming M
 - `turbo-fieldfare` is hardcoded to **Gemma 4 26B-A4B MoE** (30 layers, 128 routed experts, `attention_k_eq_v=true`, 262K vocab, no PLE, no KV-sharing), streaming experts from SSD so a 51.6 GB model fits in ~2.5 GiB RAM.
 - `google/cellgemma-e4b` is **dense Gemma 4 E4B (`gemma4_text`)**: 42 layers, `enable_moe_block: false`, **Per-Layer Embeddings** (`hidden_size_per_layer_input: 256`, `vocab_size_per_layer_input: 282240`), and **18 KV-shared layers** (`num_kv_shared_layers: 18`). Because it is only `7.68 GiB` in MLX 8-bit and `4.08 GiB` in MLX 4-bit, it fits 100% resident in Apple Silicon unified memory natively with `mlx-lm`—no SSD expert streaming required.
 
-### Related Community Tooling: `chrispatil/cellgemma-mlx-tuned` (64 GB Mac High-Throughput Screening)
-If you have a **64 GB Apple Silicon Mac** (e.g., M3/M4/M5 Max) and want to run **10× stochastic replicate consensus** or **100-compound screens** locally in lossless `bfloat16`, see the biologist-directed companion project [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned). It adds custom batched Metal kernels (`thin_gemm` sharing one prefill across 10–16 replicates for `11.25×`–`16.2×` speedups on M3 Max), an opt-in **19,887-token gene-only output head** (notably catching 160 short HGNC gene symbols such as `MET`, `APP`, `TF`, `GAL`, `AR`, and `ERG` that live inside Gemma 4's base vocabulary `<262144` rather than the appended gene block), and a pure-NumPy Stage 2 `ExpressionDecoder` (also documented in [`skills/cellgemma-analyst/references/decoders.md`](../skills/cellgemma-analyst/references/decoders.md)). On **16–32 GB Macs**, stock `mlx-lm` **8-bit (`g64`)** above remains the recommended path (`8.31 GiB` physical RAM, `3.33s` TTFT, `ρ = 0.996–0.998`).
+### Related Community Tooling: `chrispatil/cellgemma-mlx-tuned` (Measured Live on 32 GB Apple M5!)
+For **10× stochastic replicate consensus** or **high-throughput local screening** in lossless `bfloat16`, the biologist-directed companion project [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned) (`mlx==0.32.5`, `mlx-lm==0.32.2`) adds custom batched Metal kernels (`thin_gemm` sharing one prefill across parallel replicates), verified `+`/`-` sign-alternation lookahead, an opt-in **19,887-token gene-only output head** (`compact_vocab=True`, catching the 160 short HGNC gene symbols like `MET`, `APP`, `TF`, `GAL`, `AR`, and `ERG` inside Gemma 4's base vocab `<262144`), and a pure-NumPy Stage 2 `ExpressionDecoder`.
+
+Because upstream only measured M3 Max (64 GB), we benchmarked `chrispatil/cellgemma-mlx-tuned` live on our **32 GB Apple M5** ([`examples/outputs/m5_cellgemma_mlx_tuned.json`](../examples/outputs/m5_cellgemma_mlx_tuned.json), `Panobinostat 0.5 µM`, `4,128` prompt tokens, lossless `bfloat16`):
+
+| Workflow on Apple M5 (32 GB, `bfloat16`) | Wall-Clock Time | End-to-End Speed | Peak MLX / Phys RAM | Parity & Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **`B=1` (`512` tok, greedy, no speculation)** | `44.67s` | `11.46 tok/s` | `15.30` / `16.0 GiB` | Baseline tuned BF16 (`mlx 0.32.5`) |
+| **`B=1` (`512` tok, lossless + sign lookahead)** | **`23.72s`** | **`21.59 tok/s`** | `15.30` / `16.0 GiB` | `255/255` (`100%`) sign accepts; `64/64` shared (`ρ=0.988/0.998`) |
+| **`B=1` (`512` tok, `+ compact_vocab=True`)** | **`20.81s`** | **`24.60 tok/s`** | `15.30` / `16.0 GiB` | **512/512 exact token match** vs. lossless (`256/256` on `k562 MYC` KD) |
+| **`B=4 × 1,024` tok (`4,096` tok, `T=0.7`)** | `55.64s` / **`47.92s`** *(compact)* | `73.6` / **`85.5 tok/s`** | `15.45` / `17.0 GiB` | `511/511` (`100%`) sign accepts |
+| **`B=8 × 1,024` tok (`8,192` tok, `T=0.7`)** | `69.65s` / **`58.33s`** *(compact)* | `117.6` / **`140.4 tok/s`** | `15.53` / `18.0 GiB` | `511/511` (`100%`) sign accepts |
+| **`B=10 × 1,024` tok (`10,240` tok, `T=0.7`)** | `72.02s` / **`63.53s`** *(compact)* | `142.2` / **`161.2 tok/s`** | `15.77` / **`19.0 GiB`** | **Runs comfortably on 32 GB Macs (`15.6×` vs. stock M5 BF16)!** |
+
+**Takeaway by Mac RAM tier:**
+- **8–16 GB Macs:** Use stock `mlx-lm` **8-bit (`8.31 GiB` phys, `18.9 tok/s`)** or **4-bit (`4.70 GiB` phys, `31.7 tok/s`)**.
+- **32–64 GB Macs:** **`chrispatil/cellgemma-mlx-tuned`** runs **full lossless `bfloat16`** faster than stock 8-bit even at `B=1` (`20.8s` vs. `30.5s` for 512 tokens) and completes **10× 1,024-token consensus replicates in `63.5 seconds` (`19.0 GiB` phys RAM)** on a 32 GB M5!
 
 ### Operational Notes on L4 Optimization & Colab A100 Availability
 - **Do not enable `cache_implementation="static"` for interactive L4 runs:** On `transformers 5.24.0` (`attn=sdpa`), default dynamic KV caching generated `128` tokens in **`13.17s` (`9.72 tok/s`)**, whereas `cache_implementation="static"` triggered a cold `torch._inductor` compile (`Not enough SMs to use max_autotune_gemm mode`) taking **`164.89s` (`0.78 tok/s`)**. Keep default `sdpa` dynamic caching for single-cell exploration and use `vLLM`/`SGLang` for high-throughput screens.

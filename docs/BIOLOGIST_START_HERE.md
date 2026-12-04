@@ -158,8 +158,8 @@ def aggregate_replicates(rep_up_lists, rep_down_lists, rep_lfc_vectors, genes):
     return sorted(consensus, key=lambda r: abs(r["mean_lfc"]), reverse=True)
 ```
 
-- **Running 10× replicates on a 64 GB Apple Silicon Mac?** Check out [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned), a biologist-directed MLX engine that batches all 10 replicates behind a single prompt prefill in lossless `bfloat16` (`29.9s` vs. `5.6 min` stock on M3 Max).
-- **Running on a 16–32 GB Mac?** Use stock `mlx-lm` in **8-bit (`g64`, `7.68 GiB` disk, `8.31 GiB` RAM)**—it runs nearly 2× faster than Colab L4 with L4-equivalent biological fidelity (`ρ = 0.996–0.998`; see [`docs/FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp`](FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp)).
+- **Running 10× replicates on a 32–64 GB Apple Silicon Mac?** Check out [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned), a biologist-directed MLX engine that batches all 10 replicates behind a single prompt prefill in lossless `bfloat16` (**`63.5s`** in `19.0 GiB` physical RAM on our 32 GB M5; `26.5–29.9s` on 64 GB M3 Max).
+- **Running on a 16 GB Mac?** Use stock `mlx-lm` in **8-bit (`g64`, `7.68 GiB` disk, `8.31 GiB` RAM)**—it runs nearly 2× faster than Colab L4 with L4-equivalent biological fidelity (`ρ = 0.996–0.998`; see [`docs/FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp`](FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp)).
 
 ---
 
@@ -181,6 +181,6 @@ In our 4-drug virtual screen on Tahoe Cell 0 ([`docs/FIELD_GUIDE.md#rung-3--4-dr
 | :--- | :--- |
 | **Try CellGemma in 30 seconds with zero code** | [Official CellGemma Hugging Face Space](https://huggingface.co/spaces/google/cellgemma) |
 | **Run an end-to-end 4-drug screen + CRISPR knockdown in Colab** | [`notebooks/cellgemma_hello_world.ipynb`](../notebooks/cellgemma_hello_world.ipynb) |
-| **Run privately on your own 16–32 GB Mac (`$0` cloud, MLX 8-bit)** | [`scripts/local_cellgemma_bench.py`](../scripts/local_cellgemma_bench.py) & [`docs/FIELD_GUIDE.md`](FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp) |
-| **Run high-throughput 10× consensus or 100-drug screens on a 64 GB Mac** | [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned) |
+| **Run privately on your own 16 GB Mac (`$0` cloud, MLX 8-bit)** | [`scripts/local_cellgemma_bench.py`](../scripts/local_cellgemma_bench.py) & [`docs/FIELD_GUIDE.md`](FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp) |
+| **Run 10× consensus or 100-drug screens on a 32–64 GB Mac** | [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned) *(measured on 32 GB M5: `63.5s` for 10× 1,024 tok)* |
 | **Have an AI coding agent run screens & Enrichr grounding for you** | [`skills/cellgemma-analyst/SKILL.md`](../skills/cellgemma-analyst/SKILL.md) |

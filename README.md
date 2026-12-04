@@ -10,8 +10,8 @@ A hands-on, empirically verified repository for running Google DeepMind's open b
 | :--- | :--- | :--- |
 | **Biologist / First-Time Researcher** | Understanding two-stage residual DEGs, picking the right decoder, preprocessing your own `.h5ad` data, and running replicate consensus | [**Biologist's Start-Here Guide**](docs/BIOLOGIST_START_HERE.md) · [Zero-Code HF Space](https://huggingface.co/spaces/google/cellgemma) |
 | **Cloud GPU (Zero Local Setup)** | Running a 4-drug screen + CRISPR knockdown + Enrichr grounding in Google Colab (`L4` or free-tier `T4`) | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) |
-| **Local Apple Silicon (16–32 GB Mac, `$0` Cloud)** | Keeping unpublished data private at `18.9 tok/s` (`8.3 GiB` RAM, L4-equivalent `ρ=0.996–0.998`) | [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py) · [Local MLX Benchmarks](docs/FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp) |
-| **High-Throughput Local Screening (64 GB Mac)** | Batched 10× replicate consensus (`29.9s`) and 100-compound screens in lossless `bfloat16` | [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned) *(community companion)* |
+| **Local Apple Silicon (8–16 GB Mac, `$0` Cloud)** | Keeping unpublished data private at `18.9 tok/s` (`8.3 GiB` RAM, L4-equivalent `ρ=0.996–0.998`) | [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py) · [Local MLX Benchmarks](docs/FIELD_GUIDE.md#3b-local-apple-silicon-mlx-vs-cloud-colab-colab-mcp) |
+| **High-Throughput Local Screening (32–64 GB Mac)** | Batched 10× replicate consensus (`63.5s` on 32 GB M5 / `26.5s` on 64 GB M3 Max) in lossless `bfloat16` | [`chrispatil/cellgemma-mlx-tuned`](https://github.com/chrispatil/cellgemma-mlx-tuned) *(measured on M5 in [Field Guide](docs/FIELD_GUIDE.md#related-community-tooling-chrispatilcellgemma-mlx-tuned-measured-live-on-32-gb-apple-m5))* |
 | **AI-Agent-Assisted Screening** | Driving Colab or local MLX with strict prompt/SMILES/Enrichr guardrails via an MCP coding agent | [`skills/cellgemma-analyst/SKILL.md`](skills/cellgemma-analyst/SKILL.md) |
 
 ---
@@ -37,7 +37,8 @@ Evaluated on `google/cellgemma-e4b` (Tahoe Control Cell `95_006_105-lib_1873`, P
 
 | Hardware & Precision | Disk / Peak Memory | Decode Speed | Status & Notes |
 | :--- | :---: | :---: | :--- |
-| **Apple M5 (32 GB) — Local MLX `8-bit` (`g64`)** | `7.68 GiB` / `8.31 GiB` phys | **`18.86 tok/s`** | **Best Local ($0 cloud).** `30.5s` for 512 tok (`7.6m` for full 8,192 tok); L4-equivalent fidelity (`ρ=0.996–0.998`, `64/64` shared). |
+| **Apple M5 (32 GB) — `cellgemma-mlx-tuned` (`bfloat16` + compact)** | `14.53 GiB` / `16.0–19.0 GiB` phys | **`24.6 tok/s` (`B=1`)**<br>**`161.2 tok/s` (`10×`)** | **Best on 32–64 GB Macs ($0 cloud).** `20.8s` for 512 tok (`512/512` exact); `10 × 1,024` consensus in **`63.5s`** (`19.0 GiB` phys). |
+| **Apple M5 (32 GB) — Stock MLX `8-bit` (`g64`)** | `7.68 GiB` / `8.31 GiB` phys | **`18.86 tok/s`** | **Best on 16 GB Macs ($0 cloud).** `30.5s` for 512 tok (`7.6m` for full 8,192 tok); L4-equivalent fidelity (`ρ=0.996–0.998`, `64/64` shared). |
 | **Apple M5 (32 GB) — Local MLX `4-bit` (`g64`)** | `4.08 GiB` / `4.70 GiB` phys | **`31.65 tok/s`** | **Fastest Local (8 GB+ Macs).** `19.0s` for 512 tok (`4.7m` for full 8,192 tok); `+GENE` top-10 drift (`3/10`, `ρ=0.635`). |
 | **NVIDIA L4 (22 GB, Colab) — Native `bfloat16`** | `14.40 GB` / `15.15 GB` VRAM | **`10.3–10.4 tok/s`** | **Recommended Cloud.** ~50s for 512 tokens (~256 top DEGs). |
 | **Tesla T4 (15 GB, Colab) — 4-bit NF4 (`bfloat16` compute)** | `8.92 GB` / `10.86 GB` VRAM | **`5.23 tok/s`** | **Free-tier cloud viable.** High `-GENE` fidelity (`ρ=0.934`), some `+GENE` top-10 drift (`Jaccard=0.250`). |
