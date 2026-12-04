@@ -8,7 +8,7 @@ A hands-on, empirically verified repository for running Google DeepMind's open b
 
 | Artifact | Path | Purpose |
 | :--- | :--- | :--- |
-| **Field Guide & Run Log** | [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Real observed L4 vs. T4 benchmarks, 7 `colab-mcp` Session Proxy friction points & fixes, the T4 `float16` collapse trap, and Rungs 1–3 walkthroughs. |
+| **Field Guide & Run Log** | [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Real observed L4 vs. T4 benchmarks, 8 `colab-mcp` Session Proxy friction points & fixes, the T4 `float16` collapse trap, L4 static-cache overhead, and Rungs 1–3 + CRISPR walkthroughs. |
 | **Runnable Colab Notebook** | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) | Self-contained 3-rung notebook (Stage 1 smoke test → Stage 2 `ExpressionDecoder` LFC → 4-drug virtual screen + Enrichr pathway grounding, plus a bonus `k562` CRISPR `MYC` knockdown cell) with auto L4/T4 precision config. |
 | **CellGemma Analyst Skill** | [`skills/cellgemma-analyst/SKILL.md`](skills/cellgemma-analyst/SKILL.md) | Portable Agent Skill (+ [`references/`](skills/cellgemma-analyst/references/)) enforcing CellGemma's strict Gemma 4 prompt schema, PubChem SMILES checks, timeout hygiene, and programmatic pathway grounding. |
 | **Real Run Outputs** | [`examples/outputs/`](examples/outputs/) | Committed PNG plots, top-gene LFC CSVs, Enrichr pathway tables, and L4 vs. T4 JSON fidelity diffs captured live from Colab. |
@@ -27,15 +27,21 @@ Evaluated on `google/cellgemma-e4b` (Tahoe Control Cell `95_006_105-lib_1873`, P
 | **Tesla T4 (15 GB) — 4-bit NF4 (`bfloat16` compute)** | `8.92 GB` / `10.86 GB` | **`5.23 tok/s`** | **Free-tier viable.** High `-GENE` fidelity (`ρ=0.934`), some `+GENE` top-10 drift (`Jaccard=0.250`). |
 | **Tesla T4 (15 GB) — 4-bit NF4 (`float16` compute)** | `8.91 GB` / `10.86 GB` | `6.08 tok/s` | **Broken — Do Not Use.** Gemma 4 overflows `float16` and silently emits `<pad>` tokens (`0` genes). |
 
-Stage 2 `ExpressionDecoder` (`decoders/tahoe/`) reconstructs all **19,720 genes in `27.63 ms`**.
+Stage 2 `ExpressionDecoder` (`decoders/tahoe/` and `decoders/k562/`) reconstructs all **18K–20K genes in `27–28 ms`**. On L4 (`attn=sdpa`), stick with default dynamic KV caching (`9.7–10.4 tok/s`); `cache_implementation="static"` triggers a ~150s cold `torch._inductor` compile on L4.
 
 ---
 
-## Preview: Rung 3 — 4-Drug Mini Virtual Screen (Tahoe Cell 0, `0.5 µM`)
+## Previews: Small-Molecule Screen & CRISPR Knockdown
+
+### 1. 4-Drug Mini Virtual Screen (`tahoe` Cell 0, `0.5 µM`)
 
 Sweeping **Panobinostat** (HDACi), **Trametinib** (MEK1/2i), **Bortezomib** (Proteasomei), and **Doxorubicin** (Topo II / DNA damage) with PubChem-verified SMILES cleanly separates compound mechanisms (`0.031` Top-50 `+GENE` Jaccard overlap between Panobinostat and the other three compounds):
 
 ![CellGemma 4-Drug Virtual Screen Heatmap](examples/outputs/rung3_virtual_screen_heatmap.png)
+
+### 2. Bonus Modality: `MYC` CRISPRi Knockdown (`k562` Cell 0)
+
+Using the exact same Stage 1 weights with `kg_sentences.json["MYC"]` and `decoders/k562/` (`51.38s` / `9.97 tok/s` on L4), CellGemma predicts textbook erythroid differentiation (**`Heme Metabolism` up, `adj p = 1.37e-20`**: `GYPB`, `ALAS2`, `HBZ`) alongside collapse of **`Cytoplasmic Translation` (`adj p = 2.10e-87`)** and direct `MYC` targets (`SRM`, `PAICS`, `NPM1`) — see [`examples/outputs/bonus_k562_myc_knockdown_lfc.png`](examples/outputs/bonus_k562_myc_knockdown_lfc.png) and [`bonus_k562_myc_knockdown.json`](examples/outputs/bonus_k562_myc_knockdown.json).
 
 ---
 

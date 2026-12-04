@@ -37,7 +37,7 @@ With `uv` installed locally, configure `colab-mcp` in your coding agent's MCP co
 
 Calling `open_colab_browser_connection` dynamically unlocks 7 notebook tools: `get_cells`, `add_code_cell`, `add_text_cell`, `update_cell`, `delete_cell`, `move_cell`, and `run_code_cell`.
 
-### Seven Real-World `colab-mcp` Friction Points Observed Live
+### Eight Real-World `colab-mcp` Friction Points Observed Live
 
 | # | Friction Point Observed | Impact | Verified Workaround / Rule |
 | :--- | :--- | :--- | :--- |
@@ -48,6 +48,7 @@ Calling `open_colab_browser_connection` dynamically unlocks 7 notebook tools: `g
 | **5** | No runtime-switching MCP tool exists. | Switching L4 ↔ T4 (or disconnecting idle GPUs) requires a browser click (or `google.colab.runtime.unassign()`). | Prompt the user for runtime switches and include an end-of-notebook disconnect reminder cell. |
 | **6** | No file upload/download MCP tool exists. | Files written to `/content/` cannot be pulled directly via MCP. | Render charts with `plt.show()` (extract PNG bytes from `display_data["image/png"]`) and print compact CSV/JSON bundles to stdout for local capture. |
 | **7** | Eager PyTorch `max_new_tokens=8192` takes **~13 minutes per cell** on L4. | At ~10.3 tok/s (~2.0 tokens per `+GENE`), full 8,192-token generation is impractical interactively over MCP. | Because CellGemma interleaves `+GENE`/`-GENE` in descending magnitude order, `max_new_tokens=512` (~256 top DEGs in **~49.5s**) or `1024` (~512 DEGs in **~100s**) is ideal for interactive screens; use `vLLM`/`SGLang` or A100 for full-length batch runs. |
+| **8** | Idle `colab-mcp` bridges expire after ~20–30 minutes and drop unlocked tools (`Unknown tool`). | Re-calling `open_colab_browser_connection` opens a fresh **CPU** `scratchpad` tab rather than resuming the old GPU runtime. | Keep an explicit `torch.cuda.is_available()` pre-flight guard in Cell 0 so you fail fast in <5s if a reconnected tab defaults back to CPU. |
 
 ---
 
@@ -78,6 +79,10 @@ Full raw data: [`examples/outputs/rung1_l4_bf16.json`](../examples/outputs/rung1
 | **`+GENE` (Upregulated)** | `4 / 10` (`0.250`) | `14 / 20` (`0.538`) | `38 / 50` (`0.613`) | `51 / 64` (`0.662`) | `0.679` |
 
 **Takeaway:** T4 4-bit NF4 preserves broad transcriptional directionality remarkably well—especially downregulated genes (`ρ = 0.934`)—and still recovers canonical HDACi markers (`H1-0`, `H3-3B`, `HSP90AA1`, `DHRS2`, `MDM2`, `SMAD3`, `CA12`). However, quantization introduces noticeable top-10 `+GENE` rank drift (pushing ER chaperones `HSP90B1`, `HSPA5`, `PDIA4`, `CALR` ahead of `H1-0`/`H3-3B`), so use **L4 `bfloat16`** when ranking lead hits.
+
+### Operational Notes on L4 Optimization & Colab A100 Availability
+- **Do not enable `cache_implementation="static"` for interactive L4 runs:** On `transformers 5.24.0` (`attn=sdpa`), default dynamic KV caching generated `128` tokens in **`13.17s` (`9.72 tok/s`)**, whereas `cache_implementation="static"` triggered a cold `torch._inductor` compile (`Not enough SMs to use max_autotune_gemm mode`) taking **`164.89s` (`0.78 tok/s`)**. Keep default `sdpa` dynamic caching for single-cell exploration and use `vLLM`/`SGLang` for high-throughput screens.
+- **Colab A100 pool contention:** During peak hours, Colab Pro A100 allocation requests frequently time out and downselect to L4 or T4—making **L4 (`bfloat16`)** the most dependable native-precision runtime for everyday interactive use.
 
 ---
 
@@ -115,6 +120,17 @@ We swept 4 mechanistically distinct small molecules at `0.5 µM` on the same Tah
 2. **`mean_global_delta` vs. `residual_delta` Trap:** Even with `0.031` Top-50 `+GENE` overlap, genome-wide `predicted_lfc` Pearson correlation stayed `0.48–0.81` across all 4 drugs, and `Cytoplasmic Translation (GO:0002181)` topped upregulated enrichment for all four. Why? Because `predicted_lfc = mean_global_delta + residual_delta`—the dataset-wide `mean_global_delta` is shared across every drug! **Always inspect drug-specific `residual_delta` (Stage 1 `+GENE`/`-GENE`) alongside total `predicted_lfc`** when comparing mechanisms of action.
 
 Supporting data: [`examples/outputs/rung3_screen_summary.json`](../examples/outputs/rung3_screen_summary.json), [`examples/outputs/rung3_signature_lfc.csv`](../examples/outputs/rung3_signature_lfc.csv), [`examples/outputs/rung3_enrichment.csv`](../examples/outputs/rung3_enrichment.csv).
+
+### Bonus Modality — CRISPR Knockdown (`MYC` on `k562`)
+To verify the second modality bundled in `controls_sample.json` without changing Stage 1 weights, we ran a live **`MYC` CRISPRi knockdown** on `k562` control cell `GGGACCTGTCATGGCC-1` (`18,238` genes) using `kg_sentences.json["MYC"]` (`19,881` genes bundled) and `decoders/k562/` on L4 (`bfloat16`):
+- **Latency & VRAM:** `4,484` prompt tokens, `512` new tokens in **`51.38s` (`9.97 tok/s`)**, `15.11 GB` peak CUDA VRAM, Stage 2 `k562` decoder in **`26.85 ms`** (`128 +GENE` / `128 -GENE`, 100% valid HGNC).
+- **Enrichr Pathway Grounding (Stage 1 Residual):**
+  - **Upregulated (`+GENE`):** `MSigDB_Hallmark_2020: Heme Metabolism` (**`21/200`, `adj p = 1.37e-20`**) and `p53 Pathway` (`adj p = 1.28e-03`) — led by erythroid differentiation and heme-synthesis markers **`GYPB`**, **`ALAS2`**, **`SLC25A37`**, **`BLVRB`**, **`HBZ`**, **`HBG2`**, and **`UROD`**. *(In K562 erythroleukemia cells, `MYC` suppresses erythroid maturation, so `MYC` knockdown strongly derepresses hemoglobin/heme biosynthesis.)*
+  - **Downregulated (`-GENE`):** `GO_Biological_Process_2023: Cytoplasmic Translation (GO:0002181)` (**`48/93`, `adj p = 2.10e-87`**) — led by canonical direct `MYC` targets **`SRM`**, **`C1QBP`**, **`PAICS`**, **`NPM1`**, and ribosomal subunits (`RPL38`, `RPL12`, `RPL36`, `RPL7`).
+
+![K562 MYC CRISPR Knockdown Top 15 Up and Down Genes](../examples/outputs/bonus_k562_myc_knockdown_lfc.png)
+
+Full structured output: [`examples/outputs/bonus_k562_myc_knockdown.json`](../examples/outputs/bonus_k562_myc_knockdown.json).
 
 ---
 

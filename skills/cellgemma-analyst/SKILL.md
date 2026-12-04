@@ -43,7 +43,7 @@ Follow this runbook strictly. Do not improvise prompt templates, chemical SMILES
 
 ### Phase A — Connect `colab-mcp` & Run Pre-Flight Checks
 1. Call `open_colab_browser_connection`.
-   - **Important Session Proxy quirk:** This opens a **new `scratchpad` Colab tab** rather than attaching to an already-open Drive tab. Ask the user to disconnect any other active Colab GPU tabs first (to avoid concurrent-session disconnects) and attach an **L4** (recommended) or **T4** GPU to the new `scratchpad` tab.
+   - **Important Session Proxy quirks:** This opens a **new `scratchpad` Colab tab** rather than attaching to an already-open Drive tab, and idle sessions expire after ~20–30 minutes (reopening a fresh **CPU** `scratchpad` on reconnect). Ask the user to disconnect any other active Colab GPU tabs first (to avoid concurrent-session disconnects), attach an **L4** (recommended) or **T4** GPU to the new `scratchpad` tab, and keep an explicit `torch.cuda.is_available()` check at the top of Cell 0.
 2. Run a pre-flight cell checking:
    - `nvidia-smi` (GPU name, total/free VRAM) and `torch.cuda.is_bf16_supported()`.
    - Installed versions of `transformers`, `accelerate`, `huggingface_hub`.
@@ -56,6 +56,7 @@ Follow this runbook strictly. Do not improvise prompt templates, chemical SMILES
 | **T4 (Free)** | 15 GB | 4-bit NF4 (`bnb_4bit_compute_dtype=torch.bfloat16`, `dtype=torch.bfloat16`) | `8.92 GB` / `10.86 GB` | `~5.2 tok/s` |
 
 - Note for T4 users: 4-bit NF4 preserves strong overall directionality (`-GENE` Top-50 Jaccard `0.852`, Spearman ρ `0.934` vs. L4 `bfloat16`), but shows noticeable `+GENE` top-10 rank drift (Jaccard `0.250`). Recommend L4 `bfloat16` for ranking top hits.
+- Note for L4 users: Keep default dynamic KV caching (`attn=sdpa`, `9.7–10.4 tok/s`). Do **not** pass `cache_implementation="static"` for interactive single-cell runs—it triggers a ~150s cold `torch._inductor` compile on L4 (`Not enough SMs to use max_autotune_gemm mode`).
 
 ### Phase C — Build Verified Prompts & Run Stage 1
 1. Read [`references/prompt_schema.md`](references/prompt_schema.md) and [`references/decoders.md`](references/decoders.md).

@@ -1,0 +1,348 @@
+{
+  "gpu": "NVIDIA L4",
+  "dtype": "bfloat16",
+  "dataset": "k562",
+  "cell_id": "GGGACCTGTCATGGCC-1",
+  "target_gene": "MYC",
+  "kg_sentence_preview": "MYC\nMYC functional EP300\nMYC functional BIN1\nMYC functional MAX\nMYC functional TRRAP\nMYC functional ZBTB17\nMYC functional BRCA1\nMYC functional FBXW7\nMYC functional CDKN2A\nMYC functional TP53\nMYC functional KAT2A\nMYC func",
+  "stats": {
+    "prompt_tokens": 4484,
+    "new_tokens": 512,
+    "elapsed_s": 51.38,
+    "tok_per_s": 9.97,
+    "peak_vram_gb": 15.11,
+    "decoder_ms": 26.85
+  },
+  "n_valid_up": 128,
+  "n_valid_down": 128,
+  "top25_up_stage1": [
+    "GYPB",
+    "CPXM1",
+    "BLVRB",
+    "SLC25A37",
+    "HBZ",
+    "ALAS2",
+    "CRYM",
+    "LGALS1",
+    "PLD3",
+    "HBG2",
+    "APOE",
+    "ASAH1",
+    "FEZ1",
+    "PSAP",
+    "UROD",
+    "CTSL",
+    "ACP5",
+    "PPIC",
+    "RNF168",
+    "TSC22D1",
+    "CD63",
+    "TUBA1A",
+    "FAXDC2",
+    "BTG2",
+    "STMN1"
+  ],
+  "top25_down_stage1": [
+    "RPL38",
+    "PSMG1",
+    "VIM",
+    "SRM",
+    "RPL12",
+    "RPL36",
+    "PAICS",
+    "C1QBP",
+    "NPM1",
+    "RPL7",
+    "RPL14",
+    "HSPD1",
+    "PPA1",
+    "HMGA1",
+    "RPL27",
+    "PHB2",
+    "RPL18A",
+    "CYCS",
+    "YDJC",
+    "RPS12",
+    "BTF3",
+    "RPSA",
+    "RPL37",
+    "FABP5",
+    "HSP90AB1"
+  ],
+  "top15_up_lfc": [
+    {
+      "gene": "GYPB",
+      "ctrl_expr": 0.9824000000953674,
+      "residual_delta": 0.3138999938964844,
+      "predicted_lfc": 0.44780001044273376
+    },
+    {
+      "gene": "ALAS2",
+      "ctrl_expr": 0.0,
+      "residual_delta": 0.2809000015258789,
+      "predicted_lfc": 0.4415000081062317
+    },
+    {
+      "gene": "LGALS1",
+      "ctrl_expr": 0.8722000122070312,
+      "residual_delta": 0.22429999709129333,
+      "predicted_lfc": 0.413100004196167
+    },
+    {
+      "gene": "CPXM1",
+      "ctrl_expr": 0.0,
+      "residual_delta": 0.298799991607666,
+      "predicted_lfc": 0.39149999618530273
+    },
+    {
+      "gene": "SLC25A37",
+      "ctrl_expr": 0.607200026512146,
+      "residual_delta": 0.29089999198913574,
+      "predicted_lfc": 0.388700008392334
+    },
+    {
+      "gene": "BLVRB",
+      "ctrl_expr": 0.44269999861717224,
+      "residual_delta": 0.30970001220703125,
+      "predicted_lfc": 0.3837999999523163
+    },
+    {
+      "gene": "HBZ",
+      "ctrl_expr": 2.1744000911712646,
+      "residual_delta": 0.21359999477863312,
+      "predicted_lfc": 0.37049999833106995
+    },
+    {
+      "gene": "PSAP",
+      "ctrl_expr": 0.24570000171661377,
+      "residual_delta": 0.1696999967098236,
+      "predicted_lfc": 0.3465999960899353
+    },
+    {
+      "gene": "PLD3",
+      "ctrl_expr": 0.7484999895095825,
+      "residual_delta": 0.2190999984741211,
+      "predicted_lfc": 0.32910001277923584
+    },
+    {
+      "gene": "ASAH1",
+      "ctrl_expr": 0.7484999895095825,
+      "residual_delta": 0.17960000038146973,
+      "predicted_lfc": 0.30630001425743103
+    },
+    {
+      "gene": "SH3BGRL3",
+      "ctrl_expr": 0.7484999895095825,
+      "residual_delta": 0.06030000001192093,
+      "predicted_lfc": 0.29350000619888306
+    },
+    {
+      "gene": "CRYM",
+      "ctrl_expr": 0.0,
+      "residual_delta": 0.21969999372959137,
+      "predicted_lfc": 0.28540000319480896
+    },
+    {
+      "gene": "CTSL",
+      "ctrl_expr": 0.44269999861717224,
+      "residual_delta": 0.13899999856948853,
+      "predicted_lfc": 0.2818000018596649
+    },
+    {
+      "gene": "BTG2",
+      "ctrl_expr": 0.24570000171661377,
+      "residual_delta": 0.07580000162124634,
+      "predicted_lfc": 0.2777000069618225
+    },
+    {
+      "gene": "TSC22D1",
+      "ctrl_expr": 0.24570000171661377,
+      "residual_delta": 0.09880000352859497,
+      "predicted_lfc": 0.2476000040769577
+    }
+  ],
+  "top15_down_lfc": [
+    {
+      "gene": "SRM",
+      "ctrl_expr": 1.9637000560760498,
+      "residual_delta": -0.39250001311302185,
+      "predicted_lfc": -0.5468999743461609
+    },
+    {
+      "gene": "C1QBP",
+      "ctrl_expr": 2.473099946975708,
+      "residual_delta": -0.313400000333786,
+      "predicted_lfc": -0.5037000179290771
+    },
+    {
+      "gene": "PAICS",
+      "ctrl_expr": 2.0745999813079834,
+      "residual_delta": -0.34549999237060547,
+      "predicted_lfc": -0.4993000030517578
+    },
+    {
+      "gene": "PSMG1",
+      "ctrl_expr": 1.9637000560760498,
+      "residual_delta": -0.41769999265670776,
+      "predicted_lfc": -0.49219998717308044
+    },
+    {
+      "gene": "RPL38",
+      "ctrl_expr": 2.5411999225616455,
+      "residual_delta": -0.4092000126838684,
+      "predicted_lfc": -0.4494999945163727
+    },
+    {
+      "gene": "HSPD1",
+      "ctrl_expr": 3.40910005569458,
+      "residual_delta": -0.22110000252723694,
+      "predicted_lfc": -0.4408000111579895
+    },
+    {
+      "gene": "NPM1",
+      "ctrl_expr": 3.8548998832702637,
+      "residual_delta": -0.23479999601840973,
+      "predicted_lfc": -0.4205000102519989
+    },
+    {
+      "gene": "PHB2",
+      "ctrl_expr": 1.746399998664856,
+      "residual_delta": -0.23330000042915344,
+      "predicted_lfc": -0.39809998869895935
+    },
+    {
+      "gene": "PPA1",
+      "ctrl_expr": 2.374500036239624,
+      "residual_delta": -0.24459999799728394,
+      "predicted_lfc": -0.3926999866962433
+    },
+    {
+      "gene": "FABP5",
+      "ctrl_expr": 0.7484999895095825,
+      "residual_delta": -0.1736000031232834,
+      "predicted_lfc": -0.3824000060558319
+    },
+    {
+      "gene": "RPL12",
+      "ctrl_expr": 3.616300106048584,
+      "residual_delta": -0.28940001130104065,
+      "predicted_lfc": -0.3727000057697296
+    },
+    {
+      "gene": "HMGA1",
+      "ctrl_expr": 3.059999942779541,
+      "residual_delta": -0.20990000665187836,
+      "predicted_lfc": -0.35260000824928284
+    },
+    {
+      "gene": "CYCS",
+      "ctrl_expr": 2.1089999675750732,
+      "residual_delta": -0.2011999934911728,
+      "predicted_lfc": -0.32910001277923584
+    },
+    {
+      "gene": "VIM",
+      "ctrl_expr": 2.348299980163574,
+      "residual_delta": -0.3837999999523163,
+      "predicted_lfc": -0.3269999921321869
+    },
+    {
+      "gene": "RPL36",
+      "ctrl_expr": 3.3810999393463135,
+      "residual_delta": -0.2847000062465668,
+      "predicted_lfc": -0.3237999975681305
+    }
+  ],
+  "enrichr_residual": [
+    {
+      "direction": "up_residual",
+      "library": "MSigDB_Hallmark_2020",
+      "term": "heme Metabolism",
+      "overlap": "21/200",
+      "adj_p_value": 1.3730202884827127e-20,
+      "combined_score": 1446.7,
+      "genes": "BNIP3L;HBZ;GYPA;ALAS2;BTG2;GYPC;GYPB;EIF2AK1;SLC4A1;AQP3;RHD;MYL4;KAT2B;SLC25A37;CCND3;UROD;ACP5;BLVRB;OPTN;RHCE;TNRC6B"
+    },
+    {
+      "direction": "up_residual",
+      "library": "MSigDB_Hallmark_2020",
+      "term": "p53 Pathway",
+      "overlap": "7/200",
+      "adj_p_value": 0.0012812548653688,
+      "combined_score": 74.01,
+      "genes": "CCND3;BTG2;TGFB1;BTG1;TSC22D1;VWA5A;H1-2"
+    },
+    {
+      "direction": "up_residual",
+      "library": "MSigDB_Hallmark_2020",
+      "term": "UV Response Up",
+      "overlap": "6/158",
+      "adj_p_value": 0.0018575390438963,
+      "combined_score": 73.42,
+      "genes": "CCND3;BTG2;BTG1;UROD;AQP3;ATP6V1F"
+    },
+    {
+      "direction": "up_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Positive Regulation Of Response To External Stimulus (GO:0032103)",
+      "overlap": "7/155",
+      "adj_p_value": 0.0141343537586459,
+      "combined_score": 113.14,
+      "genes": "GRN;LGALS1;TGFB1;MDK;CYBA;AIF1;OPTN"
+    },
+    {
+      "direction": "up_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Microglial Cell Activation (GO:0001774)",
+      "overlap": "3/20",
+      "adj_p_value": 0.0357756086099387,
+      "combined_score": 323.68,
+      "genes": "GRN;TYROBP;AIF1"
+    },
+    {
+      "direction": "down_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Cytoplasmic Translation (GO:0002181)",
+      "overlap": "48/93",
+      "adj_p_value": 2.097921304874122e-87,
+      "combined_score": 83960.3,
+      "genes": "RPL4;RPL5;RPL32;RPL34;RPLP1;RPL12;RPLP0;RPL11;RPL10A;RPL9;RPL6;RPL7;RPS4X;RPS14;RPS16;RPS15A;RPL18A;RPS19;RACK1;RPL36;RPL14;RPS3;RPL13;RPL38;RPL37;RPL18;RPS27A;RPL39;RPS10;RPL17;RPS13;RPL19;RPL41;RPS8;RPS5;RPL22;RPS6;RPSA;RPS28;RPS29;RPL37A;RPL27;RPL26;RPL29;RPL28;RPS21;RPS24;RPS23"
+    },
+    {
+      "direction": "down_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Peptide Biosynthetic Process (GO:0043043)",
+      "overlap": "48/158",
+      "adj_p_value": 1.0775834807097368e-73,
+      "combined_score": 28877.02,
+      "genes": "RPL4;RPL5;RPL32;RPL34;RPLP1;RPL12;RPLP0;RPL11;RPL10A;MRPL12;RPL9;RPL6;RPL7;RPS4X;RPS14;RPS16;RPS15A;RPL18A;RPS19;RPL36;RPL14;RPS3;RPL13;RPL38;RPL37;RPS27A;RPL18;RPL39;RPS10;RPL17;RPS13;RPL19;RPL41;RPS8;RPS5;RPS6;RPL22;RPSA;RPS28;RPS29;RPL37A;RPL27;RPL26;RPL29;RPL28;RPS21;RPS24;RPS23"
+    },
+    {
+      "direction": "down_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Macromolecule Biosynthetic Process (GO:0009059)",
+      "overlap": "49/183",
+      "adj_p_value": 1.8839631352913198e-72,
+      "combined_score": 24180.47,
+      "genes": "RPL4;RPL5;RPL32;RPL34;RPLP1;RPLP0;RPL10A;RPL9;RPL6;RPL7;RPS4X;RPS14;RPS16;RPL18A;RPS19;RPL36;RPL38;RPL37;RPL39;RPS10;RPS13;RPS8;RPS5;RPS6;RPL22;RPSA;RPL37A;RPL27;RPL26;RPL29;RPL28;RPL12;RPL11;MRPL12;RPS15A;RPL14;RPS3;RPL13;RPS27A;RPL18;RPL17;RPL19;RPL41;EEF2;RPS28;RPS29;RPS21;RPS24;RPS23"
+    },
+    {
+      "direction": "down_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Translation (GO:0006412)",
+      "overlap": "50/234",
+      "adj_p_value": 1.0768279494387731e-68,
+      "combined_score": 17324.29,
+      "genes": "RPL4;RPL5;RPL32;RPL34;RPLP1;RPLP0;RPL10A;RPL9;RPL6;RPL7;RPS4X;RPS14;RPS16;RPL18A;RPS19;RPL36;RACK1;RPL38;RPL37;RPL39;RPS10;RPS13;RPS8;RPS5;RPS6;RPL22;RPSA;RPL37A;RPL27;RPL26;RPL29;RPL28;RPL12;RPL11;MRPL12;RPS15A;RPL14;RPS3;RPL13;RPS27A;RPL18;RPL17;RPL19;RPL41;EEF2;RPS28;RPS29;RPS21;RPS24;RPS23"
+    },
+    {
+      "direction": "down_residual",
+      "library": "GO_Biological_Process_2023",
+      "term": "Gene Expression (GO:0010467)",
+      "overlap": "49/296",
+      "adj_p_value": 2.582627400244742e-61,
+      "combined_score": 11043.72,
+      "genes": "RPL4;RPL5;RPL32;RPL34;RPLP1;RPLP0;RPL10A;RPL9;RPL6;RPL7;RPS4X;RPS14;RPS16;RPL18A;RPS19;RPL36;RPL38;RPL37;RPL39;RPS10;RPS13;RPS8;RPS5;RPS6;RPL22;RPSA;RPL37A;RPL27;RPL26;RPL29;RPL28;RPL12;RPL11;MRPL12;HSPD1;RPS15A;RPL14;RPS3;RPL13;RPS27A;RPL18;RPL17;RPL19;RPL41;RPS28;RPS29;RPS21;RPS24;RPS23"
+    }
+  ]
+}
