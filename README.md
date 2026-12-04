@@ -8,8 +8,9 @@ A hands-on, empirically verified repository for running Google DeepMind's open b
 
 | Artifact | Path | Purpose |
 | :--- | :--- | :--- |
-| **Field Guide & Run Log** | [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Real observed L4 vs. T4 benchmarks, 8 `colab-mcp` Session Proxy friction points & fixes, the T4 `float16` collapse trap, L4 static-cache overhead, and Rungs 1–3 + CRISPR walkthroughs. |
+| **Field Guide & Run Log** | [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Real observed Colab L4/T4 vs. Apple Silicon M5 (MLX) benchmarks, 8 `colab-mcp` Session Proxy friction points & fixes, the T4 `float16` collapse trap, L4 static-cache overhead, and Rungs 1–3 + CRISPR walkthroughs. |
 | **Runnable Colab Notebook** | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) | Self-contained 3-rung notebook (Stage 1 smoke test → Stage 2 `ExpressionDecoder` LFC → 4-drug virtual screen + Enrichr pathway grounding, plus a bonus `k562` CRISPR `MYC` knockdown cell) with auto L4/T4 precision config. |
+| **Local Apple Silicon Harness** | [`scripts/local_cellgemma_bench.py`](scripts/local_cellgemma_bench.py) | Reproducible `mlx-lm` benchmark & L4-BF16 fidelity diff script for Apple Silicon (`BF16`, `8-bit`, `4-bit`, plus full `8,192`-token probes). |
 | **CellGemma Analyst Skill** | [`skills/cellgemma-analyst/SKILL.md`](skills/cellgemma-analyst/SKILL.md) | Portable Agent Skill (+ [`references/`](skills/cellgemma-analyst/references/)) enforcing CellGemma's strict Gemma 4 prompt schema, PubChem SMILES checks, timeout hygiene, and programmatic pathway grounding. |
 | **Real Run Outputs** | [`examples/outputs/`](examples/outputs/) | Committed PNG plots, top-gene LFC CSVs, Enrichr pathway tables, and L4 vs. T4 JSON fidelity diffs captured live from Colab. |
 
@@ -21,11 +22,13 @@ A hands-on, empirically verified repository for running Google DeepMind's open b
 
 Evaluated on `google/cellgemma-e4b` (Tahoe Control Cell `95_006_105-lib_1873`, Panobinostat `0.5 µM`, `prompt_tokens = 4,128`, PyTorch `2.14.1+cu130`, `transformers 5.24.0`):
 
-| Colab GPU & Precision | Load Alloc / Peak VRAM | Decode Speed | Status & Notes |
+| Hardware & Precision | Disk / Peak Memory | Decode Speed | Status & Notes |
 | :--- | :---: | :---: | :--- |
-| **NVIDIA L4 (22 GB) — Native `bfloat16`** | `14.40 GB` / `15.15 GB` | **`10.3–10.4 tok/s`** | **Recommended.** ~50s for 512 tokens (~256 top DEGs). |
-| **Tesla T4 (15 GB) — 4-bit NF4 (`bfloat16` compute)** | `8.92 GB` / `10.86 GB` | **`5.23 tok/s`** | **Free-tier viable.** High `-GENE` fidelity (`ρ=0.934`), some `+GENE` top-10 drift (`Jaccard=0.250`). |
-| **Tesla T4 (15 GB) — 4-bit NF4 (`float16` compute)** | `8.91 GB` / `10.86 GB` | `6.08 tok/s` | **Broken — Do Not Use.** Gemma 4 overflows `float16` and silently emits `<pad>` tokens (`0` genes). |
+| **Apple M5 (32 GB) — Local MLX `8-bit` (`g64`)** | `7.68 GiB` / `8.31 GiB` phys | **`18.86 tok/s`** | **Best Local ($0 cloud).** `30.5s` for 512 tok (`7.6m` for full 8,192 tok); L4-equivalent fidelity (`ρ=0.996–0.998`, `64/64` shared). |
+| **Apple M5 (32 GB) — Local MLX `4-bit` (`g64`)** | `4.08 GiB` / `4.70 GiB` phys | **`31.65 tok/s`** | **Fastest Local (8 GB+ Macs).** `19.0s` for 512 tok (`4.7m` for full 8,192 tok); `+GENE` top-10 drift (`3/10`, `ρ=0.635`). |
+| **NVIDIA L4 (22 GB, Colab) — Native `bfloat16`** | `14.40 GB` / `15.15 GB` VRAM | **`10.3–10.4 tok/s`** | **Recommended Cloud.** ~50s for 512 tokens (~256 top DEGs). |
+| **Tesla T4 (15 GB, Colab) — 4-bit NF4 (`bfloat16` compute)** | `8.92 GB` / `10.86 GB` VRAM | **`5.23 tok/s`** | **Free-tier cloud viable.** High `-GENE` fidelity (`ρ=0.934`), some `+GENE` top-10 drift (`Jaccard=0.250`). |
+| **Tesla T4 (15 GB, Colab) — 4-bit NF4 (`float16` compute)** | `8.91 GB` / `10.86 GB` VRAM | `6.08 tok/s` | **Broken — Do Not Use.** Gemma 4 overflows `float16` and silently emits `<pad>` tokens (`0` genes). |
 
 Stage 2 `ExpressionDecoder` (`decoders/tahoe/` and `decoders/k562/`) reconstructs all **18K–20K genes in `27–28 ms`**. On L4 (`attn=sdpa`), stick with default dynamic KV caching (`9.7–10.4 tok/s`); `cache_implementation="static"` triggers a ~150s cold `torch._inductor` compile on L4.
 
@@ -56,6 +59,20 @@ Using the exact same Stage 1 weights with `kg_sentences.json["MYC"]` and `decode
 1. Install `uv` and add `colab-mcp` to your MCP config (see [`docs/FIELD_GUIDE.md#2-setting-up-colab-mcp-session-proxy-mode--friction-log`](docs/FIELD_GUIDE.md#2-setting-up-colab-mcp-session-proxy-mode--friction-log)).
 2. Load [`skills/cellgemma-analyst/SKILL.md`](skills/cellgemma-analyst/SKILL.md) (referenced automatically via [`AGENTS.md`](AGENTS.md)).
 3. Ask your coding agent to connect via `open_colab_browser_connection` and run a virtual perturbation screen.
+
+### Option C: Run Locally on Apple Silicon (`mlx-lm`, $0 Cloud)
+1. Install `mlx-lm` (`>= 0.31.3`, native `gemma4_text` PLE + KV-sharing support): `uv tool install mlx-lm`.
+2. Convert official `google/cellgemma-e4b` to MLX 8-bit (`7.68 GiB` on disk, `~13s` conversion; set `HF_HUB_DISABLE_XET=1` on macOS for the initial `14.53 GiB` HF download):
+   ```bash
+   HF_HUB_DISABLE_XET=1 mlx_lm.convert --hf-path google/cellgemma-e4b \
+     --mlx-path ./cellgemma-mlx-8bit -q --q-bits 8 --q-group-size 64 --q-mode affine --dtype bfloat16
+   ```
+3. Run the verified Rung 1 benchmark and L4-BF16 fidelity diff:
+   ```bash
+   python scripts/local_cellgemma_bench.py \
+     --model-path ./cellgemma-mlx-8bit --label "Local MLX 8-bit" \
+     --dtype-label "8-bit MLX affine (g64)" --output examples/outputs/local_run.json
+   ```
 
 ---
 

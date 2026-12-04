@@ -50,12 +50,15 @@ Follow this runbook strictly. Do not improvise prompt templates, chemical SMILES
    - **Secrets hygiene:** Do **not** rely on `google.colab.userdata.get("HF_TOKEN")` succeeding over MCP—it commonly raises `TimeoutException` when triggered remotely. Wrap it in `try/except`; `google/cellgemma-e4b` is Apache 2.0 ungated and downloads without a token (though unauthenticated downloads may throttle if repeated across multiple fresh VMs).
 
 ### Phase B — Select Precision & Load Model
-| Colab GPU | VRAM | Recommended Load Config | Measured Load Alloc / Peak VRAM | Measured Speed (Eager HF) |
+| Hardware / Runtime | Memory / VRAM | Recommended Load Config | Measured Peak Memory | Measured Decode Speed |
 | :--- | :--- | :--- | :--- | :--- |
-| **L4 / A100** | 22–80 GB | Native `dtype=torch.bfloat16` | `14.40 GB` / `15.15 GB` | `~10.3 tok/s` (L4) |
-| **T4 (Free)** | 15 GB | 4-bit NF4 (`bnb_4bit_compute_dtype=torch.bfloat16`, `dtype=torch.bfloat16`) | `8.92 GB` / `10.86 GB` | `~5.2 tok/s` |
+| **Apple Silicon (16 GB+ Mac, Local `mlx-lm`)** | 16–32+ GB unified | **MLX 8-bit (`g64`, `7.68 GiB` disk)** | `8.31 GiB` phys (`8.48 GiB` MLX) | `~18.9 tok/s` (M5; L4-equivalent `ρ=0.996–0.998`) |
+| **Apple Silicon (8 GB Mac, Local `mlx-lm`)** | 8+ GB unified | **MLX 4-bit (`g64`, `4.08 GiB` disk)** | `4.70 GiB` phys (`4.88 GiB` MLX) | `~31.7 tok/s` (M5; `+GENE` top-10 drift `3/10`) |
+| **Colab L4 / A100** | 22–80 GB VRAM | Native `dtype=torch.bfloat16` | `15.15 GB` VRAM (`14.40 GB` load) | `~10.3 tok/s` (L4) |
+| **Colab T4 (Free)** | 15 GB VRAM | 4-bit NF4 (`bnb_4bit_compute_dtype=torch.bfloat16`, `dtype=torch.bfloat16`) | `10.86 GB` VRAM (`8.92 GB` load) | `~5.2 tok/s` |
 
-- Note for T4 users: 4-bit NF4 preserves strong overall directionality (`-GENE` Top-50 Jaccard `0.852`, Spearman ρ `0.934` vs. L4 `bfloat16`), but shows noticeable `+GENE` top-10 rank drift (Jaccard `0.250`). Recommend L4 `bfloat16` for ranking top hits.
+- Note for Local Apple Silicon (`mlx-lm >= 0.31.3`): Always encode the exact Gemma 4 raw turn wrapper with `add_special_tokens=False` and pass raw token IDs (`prompt=prompt_ids`) to `mlx_lm.stream_generate` (registering `<turn|>` via `tokenizer.add_eos_token("<turn|>")`). Never apply a chat template or `<|think|>` tokens. MLX 8-bit completes full `max_new_tokens=8192` runs (`4,096` DEGs) in `~7.6 min` on M5 with zero cloud timeouts.
+- Note for T4 users: 4-bit NF4 preserves strong overall directionality (`-GENE` Top-50 Jaccard `0.852`, Spearman ρ `0.934` vs. L4 `bfloat16`), but shows noticeable `+GENE` top-10 rank drift (Jaccard `0.250`). Recommend L4 `bfloat16` or local MLX 8-bit for ranking top hits.
 - Note for L4 users: Keep default dynamic KV caching (`attn=sdpa`, `9.7–10.4 tok/s`). Do **not** pass `cache_implementation="static"` for interactive single-cell runs—it triggers a ~150s cold `torch._inductor` compile on L4 (`Not enough SMs to use max_autotune_gemm mode`).
 
 ### Phase C — Build Verified Prompts & Run Stage 1

@@ -78,7 +78,44 @@ Full raw data: [`examples/outputs/rung1_l4_bf16.json`](../examples/outputs/rung1
 | **`-GENE` (Downregulated)** | `9 / 10` (`0.818`) | `17 / 20` (`0.739`) | **`46 / 50` (`0.852`)** | `56 / 64` (`0.778`) | **`0.934`** |
 | **`+GENE` (Upregulated)** | `4 / 10` (`0.250`) | `14 / 20` (`0.538`) | `38 / 50` (`0.613`) | `51 / 64` (`0.662`) | `0.679` |
 
-**Takeaway:** T4 4-bit NF4 preserves broad transcriptional directionality remarkably well—especially downregulated genes (`ρ = 0.934`)—and still recovers canonical HDACi markers (`H1-0`, `H3-3B`, `HSP90AA1`, `DHRS2`, `MDM2`, `SMAD3`, `CA12`). However, quantization introduces noticeable top-10 `+GENE` rank drift (pushing ER chaperones `HSP90B1`, `HSPA5`, `PDIA4`, `CALR` ahead of `H1-0`/`H3-3B`), so use **L4 `bfloat16`** when ranking lead hits.
+**Takeaway:** T4 4-bit NF4 preserves broad transcriptional directionality remarkably well—especially downregulated genes (`ρ = 0.934`)—and still recovers canonical HDACi markers (`H1-0`, `H3-3B`, `HSP90AA1`, `DHRS2`, `MDM2`, `SMAD3`, `CA12`). However, quantization introduces noticeable top-10 `+GENE` rank drift (pushing ER chaperones `HSP90B1`, `HSPA5`, `PDIA4`, `CALR` ahead of `H1-0`/`H3-3B`), so use **L4 `bfloat16`** (or **local Apple Silicon MLX 8-bit** below) when ranking lead hits.
+
+---
+
+## 3b. Local Apple Silicon (`MLX`) vs. Cloud Colab (`colab-mcp`)
+
+Running `google/cellgemma-e4b` locally on Apple Silicon via **`mlx-lm`** (`0.31.3`, native `gemma4_text` support for Per-Layer Embeddings and 18 KV-shared layers) eliminates all seven `colab-mcp` Session Proxy friction points—zero 180s MCP timeouts, zero browser session disconnects, and `$0` cloud compute units.
+
+Evaluated on an **Apple M5 (32 GB unified memory, macOS 26.7.3)** using the exact same `prompt_tokens = 4,128` greedy Panobinostat `0.5 µM` prompt ([`scripts/local_cellgemma_bench.py`](../scripts/local_cellgemma_bench.py)), converting cleanly from official `google/cellgemma-e4b` BF16 shards with `mlx_lm.convert` (`--q-mode affine --q-group-size 64 --dtype bfloat16`):
+
+| Platform & Precision | Disk Size | Load Time | Peak Memory / VRAM | 512-tok Wall (TTFT) | Decode Speed | 8,192-tok Full Wall (`4,096` DEGs) | `+GENE` Top-10 / Top-64 ρ vs. L4 BF16 | `-GENE` Top-10 / Top-64 ρ vs. L4 BF16 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Colab NVIDIA L4 — Native `bfloat16`** | ~`14.5 GiB` *(VM)* | `63.00s` *(cold)* | `15.15 GB` VRAM | `49.09s` | `10.43 tok/s` | ~`785s` *(~13.1m, MCP timeout)* | **Reference** (`1.000`) | **Reference** (`1.000`) |
+| **Colab Tesla T4 — 4-bit NF4 (`bf16` compute)** | ~`14.5 GiB` *(VM)* | `62.66s` *(cached)* | `10.86 GB` VRAM | `48.93s` *(256 tok)* | `5.23 tok/s` | ~`1,566s` *(~26m)* | `4/10` (`0.250`) / `ρ=0.679` (`51/64`) | `9/10` (`0.818`) / `ρ=0.934` (`56/64`) |
+| **Apple M5 — MLX `bfloat16`** | `14.53 GiB` | `6.69s` | `15.19 GiB` MLX (`15.0 GiB` phys) | `75.32s` (`25.62s`) | `10.31 tok/s` | ~`820s` *(est.)* | **`9/10` (`0.818`) / `ρ=0.992` (`64/64`)** | **`10/10` (`1.000`) / `ρ=0.997` (`64/64`)** |
+| **Apple M5 — MLX `8-bit` (`g64`, 8.501 bpw) ★** | **`7.68 GiB`** | **`2.77s`** | **`8.48 GiB`** MLX (`8.31 GiB` phys) | **`30.51s`** (`3.33s`) | **`18.86 tok/s`** | **`456.41s` (`7.6m`, `18.06 tok/s`)** | **`9/10` (`0.818`) / `ρ=0.996` (`64/64`)** | **`10/10` (`1.000`) / `ρ=0.998` (`64/64`)** |
+| **Apple M5 — MLX `4-bit` (`g64`, 4.501 bpw)** | **`4.08 GiB`** | **`1.88s`** | **`4.88 GiB`** MLX (`4.70 GiB` phys) | **`18.99s`** (`2.79s`) | **`31.65 tok/s`** | **`280.05s` (`4.7m`, `29.52 tok/s`)** | `3/10` (`0.177`) / `ρ=0.635` (`47/64`) | `8/10` (`0.667`) / `ρ=0.846` (`52/64`) |
+
+![Colab vs. Local Apple M5 MLX Comparison](../examples/outputs/local_vs_colab_comparison.png)
+
+Raw JSON receipts: [`rung1_m5_mlx_bf16.json`](../examples/outputs/rung1_m5_mlx_bf16.json), [`rung1_m5_mlx_8bit.json`](../examples/outputs/rung1_m5_mlx_8bit.json), [`rung1_m5_mlx_4bit.json`](../examples/outputs/rung1_m5_mlx_4bit.json).
+
+### Key Takeaways from the Local Apple Silicon Benchmark
+1. **MLX 8-bit (`g64`) is the clear Pareto sweet spot:** It runs **1.8× faster than Colab L4 BF16** (`18.86` vs. `10.43 tok/s`, `3.33s` TTFT at `1,302 tok/s` prefill) in **`8.31 GiB` physical RAM** (comfortable on 16 GB+ Macs) while matching L4 BF16's biological ranking almost identically (**`64/64` shared top-64 genes**, `+GENE ρ = 0.996`, `-GENE ρ = 0.998`, `-GENE` Top-10 = `10/10`, `+GENE` Top-10 = `9/10`—matching native M5 BF16 vs. CUDA L4 BF16). It completes the official full-length **`max_new_tokens=8192` run (`+2,048` / `-2,048` = `4,096` valid HGNC genes) in `7.6 minutes`** (`456.4s`) locally at `$0` cloud cost.
+2. **MLX 4-bit (`g64`) explains the PLE quantization tradeoff:** At `4.08 GiB` disk / `4.70 GiB` physical RAM, MLX 4-bit hits **`31.65 tok/s`** (**3× Colab L4 / 6× Colab T4**) and finishes a full 8,192-token run in **`4.67 minutes` (`280.1s`)**, fitting even on 8 GB Macs. Because `mlx_lm.convert` quantizes the 282K vocabulary embedding and 42-layer Per-Layer Embedding (PLE) tables to 4-bit (unlike `bitsandbytes` NF4 on T4, which leaves embeddings/PLE in 16-bit at `8.92 GB`), it cuts memory in half at the cost of slightly more `+GENE` top-10 drift (`3/10`, `ρ = 0.635` vs. T4 NF4's `4/10`, `ρ = 0.679`). Use **MLX 4-bit** for rapid exploratory sweeps and **MLX 8-bit** for lead-hit ranking.
+3. **Why MLX 8-bit beats MLX BF16 on M5:** Native BF16 (`15.19 GiB` MLX peak) hits memory-bandwidth pressure during the 4,128-token prefill (`25.62s` TTFT at `162 tok/s`), whereas MLX 8-bit (`8.48 GiB` MLX peak) prefills **8× faster** (`3.33s`) and decodes **1.8× faster** (`18.86 tok/s`) with indistinguishable fidelity.
+
+### Local Disk Space & Conversion Budget
+Converting cleanly from official Hugging Face BF16 weights (`HF_HUB_DISABLE_XET=1` recommended on macOS for >5 GB HF downloads):
+- **Official `google/cellgemma-e4b` HF cache (BF16):** **`14.53 GiB`** (`15.6 GB`, downloaded in `~7.9 min` at ~33 MB/s).
+- **MLX 8-bit (`g64`) conversion:** **`7.68 GiB`** on disk (converted in **`12.97s`**).
+- **MLX 4-bit (`g64`) conversion:** **`4.08 GiB`** on disk (converted in **`6.47s`**).
+- **Peak temporary disk budget:** **`~22.2 GiB`** if converting to 8-bit only (or **`~26.3 GiB`** if keeping BF16 + 8-bit + 4-bit side by side). Once converted, you can prune the `14.53 GiB` BF16 HF cache and retain just **`7.68 GiB`** (8-bit) or **`4.08 GiB`** (4-bit) plus the tiny `controls_sample.json` / `decoders/` files.
+
+### Architectural Note: Why `turbo-fieldfare` Does Not Apply to CellGemma
+If you run Gemma 4 26B-A4B or DiffusionGemma 26B-A4B locally via SSD-streaming Metal 4 runtimes like `turbo-fieldfare`, note that `google/cellgemma-e4b` is **not** a MoE model and cannot use `.gturbo` packs:
+- `turbo-fieldfare` is hardcoded to **Gemma 4 26B-A4B MoE** (30 layers, 128 routed experts, `attention_k_eq_v=true`, 262K vocab, no PLE, no KV-sharing), streaming experts from SSD so a 51.6 GB model fits in ~2.5 GiB RAM.
+- `google/cellgemma-e4b` is **dense Gemma 4 E4B (`gemma4_text`)**: 42 layers, `enable_moe_block: false`, **Per-Layer Embeddings** (`hidden_size_per_layer_input: 256`, `vocab_size_per_layer_input: 282240`), and **18 KV-shared layers** (`num_kv_shared_layers: 18`). Because it is only `7.68 GiB` in MLX 8-bit and `4.08 GiB` in MLX 4-bit, it fits 100% resident in Apple Silicon unified memory natively with `mlx-lm`—no SSD expert streaming required.
 
 ### Operational Notes on L4 Optimization & Colab A100 Availability
 - **Do not enable `cache_implementation="static"` for interactive L4 runs:** On `transformers 5.24.0` (`attn=sdpa`), default dynamic KV caching generated `128` tokens in **`13.17s` (`9.72 tok/s`)**, whereas `cache_implementation="static"` triggered a cold `torch._inductor` compile (`Not enough SMs to use max_autotune_gemm mode`) taking **`164.89s` (`0.78 tok/s`)**. Keep default `sdpa` dynamic caching for single-cell exploration and use `vLLM`/`SGLang` for high-throughput screens.
