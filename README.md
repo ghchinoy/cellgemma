@@ -9,9 +9,11 @@ A hands-on, empirically verified repository for running Google DeepMind's open b
 | Artifact | Path | Purpose |
 | :--- | :--- | :--- |
 | **Field Guide & Run Log** | [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Real observed L4 vs. T4 benchmarks, 7 `colab-mcp` Session Proxy friction points & fixes, the T4 `float16` collapse trap, and Rungs 1–3 walkthroughs. |
-| **Runnable Colab Notebook** | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) | Self-contained 3-rung notebook (Stage 1 smoke test → Stage 2 `ExpressionDecoder` LFC → 4-drug virtual screen + Enrichr pathway grounding) with auto L4/T4 precision config. |
+| **Runnable Colab Notebook** | [`notebooks/cellgemma_hello_world.ipynb`](notebooks/cellgemma_hello_world.ipynb) | Self-contained 3-rung notebook (Stage 1 smoke test → Stage 2 `ExpressionDecoder` LFC → 4-drug virtual screen + Enrichr pathway grounding, plus a bonus `k562` CRISPR `MYC` knockdown cell) with auto L4/T4 precision config. |
 | **CellGemma Analyst Skill** | [`skills/cellgemma-analyst/SKILL.md`](skills/cellgemma-analyst/SKILL.md) | Portable Agent Skill (+ [`references/`](skills/cellgemma-analyst/references/)) enforcing CellGemma's strict Gemma 4 prompt schema, PubChem SMILES checks, timeout hygiene, and programmatic pathway grounding. |
 | **Real Run Outputs** | [`examples/outputs/`](examples/outputs/) | Committed PNG plots, top-gene LFC CSVs, Enrichr pathway tables, and L4 vs. T4 JSON fidelity diffs captured live from Colab. |
+
+> **Official Google Resources:** Want to explore CellGemma with zero code first, or read the minimal upstream reference? Try the interactive [CellGemma Hugging Face Space](https://huggingface.co/spaces/google/cellgemma), the [Official CellGemma Inference Guide](https://gemma.ai/models/cellgemma/inference/), or Google's starter [`cellgemma-inference.ipynb`](https://colab.research.google.com/github/google-gemma/docs/blob/main/docs/notebooks/cellgemma-inference.ipynb). This repository builds directly on that spec with live L4 vs. T4 quantization benchmarks, multi-drug screening + Enrichr pathway grounding, and `colab-mcp` agent workflows.
 
 ---
 

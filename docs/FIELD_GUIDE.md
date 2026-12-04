@@ -13,6 +13,8 @@ CellGemma is built on **Gemma 4 E4B** (8B total parameters with Per-Layer Embedd
 
 Because the repo bundles `controls_sample.json` (100 sample control cells each for `tahoe` and `k562`) and `kg_sentences.json`, you can run real perturbation experiments immediately without curating external single-cell RNA-seq matrices first.
 
+> **Relationship to Google's Official Docs:** Google DeepMind provides a zero-code [CellGemma Hugging Face Space](https://huggingface.co/spaces/google/cellgemma), the [Official CellGemma Inference Guide](https://gemma.ai/models/cellgemma/inference/), and a concise starter notebook ([`cellgemma-inference.ipynb`](https://colab.research.google.com/github/google-gemma/docs/blob/main/docs/notebooks/cellgemma-inference.ipynb)) demonstrating a `MAX_NEW_TOKENS=50` drug + `k562` `MYC` knockdown pass. This field guide stays 100% aligned with that prompt and decoder spec while extending it in three areas: (1) live L4 vs. T4 4-bit benchmarks and quantization fidelity diffs (which Google's guide notes were not formally benchmarked), (2) downstream multi-drug screening, visualization, and automated Enrichr pathway grounding, and (3) `colab-mcp` Session Proxy ergonomics packaged as an Agent Skill.
+
 ---
 
 ## 2. Setting Up `colab-mcp` (Session Proxy Mode) & Friction Log
