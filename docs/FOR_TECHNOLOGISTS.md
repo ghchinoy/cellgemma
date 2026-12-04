@@ -73,9 +73,9 @@ When scoping features, UIs, or agent workflows, four core scientific roles benef
 Biologists already have a mature day-to-day tool stack:
 - **Single-cell analysis:** **Scanpy** (Python `.h5ad`), **Seurat** (R), and **CellxGene**.
 - **Pathway & literature grounding:** **Enrichr**, **GSEA / MSigDB**, **Reactome**, **UniProt**, **STRING**, and **PubChem / ChEMBL**.
-- **Hit tables & lab notebooks:** **Excel**, **GraphPad Prism**, **Spotfire**, and **Benchling** (Electronic Lab Notebook).
+- **Hit tables & Electronic Lab Notebooks (ELNs):** **Excel**, **GraphPad Prism**, **Spotfire**, commercial ELNs like **Benchling** (which now offers an [official Benchling MCP Server](https://help.benchling.com/hc/en-us/articles/40342713479437-Configure-Benchling-s-MCP-Server-for-other-MCP-clients)), and open-source ELNs/LIMS widely used in academic labs such as [**eLabFTW**](https://www.elabftw.net/) and [**openBIS**](https://openbis.ch/).
 
-The cleanest integration between our engineering layer and a biologist's bench workflow is **standardized, zero-friction file handoffs**:
+The cleanest integration between our engineering layer and a biologist's bench workflow is **standardized, zero-friction file handoffs**—or, for agent-enabled labs, **direct MCP / REST API logging into the ELN** (e.g., running `cellgemma-analyst` locally on Apple Silicon via `mlx-lm` or `chrispatil/cellgemma-mlx-tuned`, then having the coding agent push the summary, CSVs, and *in silico* caveats into Benchling via its MCP server or into eLabFTW/openBIS via their APIs):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/technologist_biologist_handoff-dark.webp">
