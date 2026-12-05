@@ -75,11 +75,11 @@ Biologists already have a mature day-to-day tool stack:
 - **Pathway & literature grounding:** **Enrichr**, **GSEA / MSigDB**, **Reactome**, **UniProt**, **STRING**, and **PubChem / ChEMBL**.
 - **Hit tables & Electronic Lab Notebooks (ELNs):** **Excel**, **GraphPad Prism**, **Spotfire**, commercial ELNs like **Benchling** (which now offers an [official Benchling MCP Server](https://help.benchling.com/hc/en-us/articles/40342713479437-Configure-Benchling-s-MCP-Server-for-other-MCP-clients)), and open-source ELNs/LIMS widely used in academic labs such as [**eLabFTW**](https://www.elabftw.net/) and [**openBIS**](https://openbis.ch/).
 
-The cleanest integration between our engineering layer and a biologist's bench workflow is **standardized, zero-friction file handoffs**—or, for agent-enabled labs, **direct MCP / REST API logging into the ELN** (e.g., running `cellgemma-analyst` locally on Apple Silicon via `mlx-lm` or `chrispatil/cellgemma-mlx-tuned`, then having the coding agent push the summary, CSVs, and *in silico* caveats into Benchling via its MCP server or into eLabFTW/openBIS via their APIs):
+The goal is not to build a walled-off engineering pipeline that keeps biologists dependent on a developer for every run. The technologist bootstraps the local runtime and skill guardrails, then mentors the biology team so they can drive the agent workflow themselves and produce **standardized, zero-friction bench artifacts**—or, for agent-enabled labs, **direct MCP / REST API logging into the ELN** (e.g., running `cellgemma-analyst` locally on Apple Silicon via `mlx-lm` or `chrispatil/cellgemma-mlx-tuned`, then having the coding agent push the summary, CSVs, and *in silico* caveats into Benchling via its MCP server or into eLabFTW/openBIS via their APIs):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/technologist_biologist_handoff-dark.webp">
-  <img alt="The Technologist to Biologist Partnership and Lab Handoff" src="diagrams/technologist_biologist_handoff-light.webp">
+  <img alt="Technologist and Biologist Enablement and Bench Workflow" src="diagrams/technologist_biologist_handoff-light.webp">
 </picture>
 
 *Source: [`diagrams/technologist_biologist_handoff.dot`](diagrams/technologist_biologist_handoff.dot) (rendered with Lustrous Graphviz).*
@@ -91,8 +91,9 @@ The cleanest integration between our engineering layer and a biologist's bench w
 
 ---
 
-## 6. Three Habits for Strong Technologist ↔ Biologist Partnerships
+## 6. Four Habits for Strong Technologist ↔ Biologist Partnerships
 
-1. **Hide the ML footguns, surface the scientific uncertainty:** Automatically prevent T4 `float16` `<pad>` collapse, duplicate `<bos>` tokens, and unverified SMILES—while being completely transparent about dataset `Pearson Δ` ranges and single-run vs. consensus variance.
-2. **Respect data privacy by default:** Unpublished RNA-seq profiles and proprietary drug SMILES are crown-jewel IP. Running locally on Apple Silicon (`MLX 8-bit` on 16 GB Macs; `chrispatil/cellgemma-mlx-tuned` lossless `bfloat16` on 32–64 GB Macs) keeps everything on-device while running **2×–15× faster than Colab L4**.
-3. **Always ground gene lists programmatically:** Never ask a general LLM to free-associate what 50 gene symbols mean—always pipe Stage 1 residual hits through Enrichr, Reactome, or MyGene.info first.
+1. **Practice mutual apprenticeship and domain humility:** Show up as a *senior technologist and junior biologist*, and enable your partner to become a *senior biologist and junior technologist*. A fast pipeline does not solve biology—evaluating control validity, pathway plausibility, and wet-lab trade-offs belongs to the subject-matter experts. Work yourself out of being a bottleneck so biologists can drive the agent workflow directly.
+2. **Hide the ML footguns, surface the scientific uncertainty:** Automatically prevent T4 `float16` `<pad>` collapse, duplicate `<bos>` tokens, and unverified SMILES—while being completely transparent about dataset `Pearson Δ` ranges and single-run vs. consensus variance.
+3. **Respect data privacy by default:** Unpublished RNA-seq profiles and proprietary drug SMILES are crown-jewel IP. Running locally on Apple Silicon (`MLX 8-bit` on 16 GB Macs; `chrispatil/cellgemma-mlx-tuned` lossless `bfloat16` on 32–64 GB Macs) keeps everything on-device while running **2×–15× faster than Colab L4**.
+4. **Always ground gene lists programmatically:** Never ask a general LLM to free-associate what 50 gene symbols mean—always pipe Stage 1 residual hits through Enrichr, Reactome, or MyGene.info first.

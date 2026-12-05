@@ -1,26 +1,26 @@
-// Semantic Graphviz diagram: Technologist <-> Biologist partnership & bench integration
+// Semantic Graphviz diagram: Technologist <-> Biologist enablement & bench workflow
 digraph {
   rankdir = LR;
-  label = "The Technologist <-> Biologist Partnership & Lab Handoff";
+  label = "Technologist <-> Biologist Enablement & Bench Workflow";
 
   subgraph cluster_bio_in {
-    label = "Biologist Inputs (SOC 19-1021 / 19-1029 / 19-1042)";
+    label = "Biologist-Led Questions & Controls";
     b_ctrl [label="Control Cells\n(.h5ad / CSV\nraw UMI counts)", class="terminal"];
     b_hyp  [label="Perturbation Ideas\n(Drug Names, Doses,\nCRISPR Targets)", class="terminal"];
   }
 
   subgraph cluster_tech {
-    label = "Technologist & Agent Layer (ghchinoy/cellgemma)";
+    label = "Shared Agent Workflow (Technologist Bootstraps, Biologist Drives)";
     t_prep  [label="Guardrails & Prep\nPubChem SMILES,\nHGNC + kg_sentences", class="primary"];
     t_run   [label="Local MLX / Colab Engine\nMLX 8-bit or Tuned BF16\n(5-10x T=0.7 Consensus)", class="primary"];
     t_dec   [label="Stage 2 Decoder & Grounding\nPure-NumPy LFC (~5 ms)\n+ Enrichr / MyGene", class="primary"];
   }
 
   subgraph cluster_handoff {
-    label = "Standard Bench Handoff Artifacts";
+    label = "Standard Bench Outputs & ELN Integration";
     h_csv   [label="ranked_degs.csv &\npathway_enrichment.csv\n(Excel / Prism / Benchling)", class="store"];
     h_h5ad  [label="predicted.h5ad\n(Scanpy / Seurat /\nCellxGene)", class="store"];
-    h_html  [label="Offline HTML Report\n(Volcano / Scatter /\nHeatmap — Zero Cloud)", class="positive"];
+    h_html  [label="Offline HTML Report\n(Waterfall / Scatter /\nHeatmap — Zero Cloud)", class="positive"];
   }
 
   b_ctrl -> t_prep;
