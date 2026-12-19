@@ -1,0 +1,359 @@
+{
+  "model_id": "google/cellgemma-e4b",
+  "dataset": "tahoe",
+  "cell_id": "95_006_105-lib_1873",
+  "max_tokens": 256,
+  "n_replicates": 5,
+  "host": {
+    "chip": "Apple M5",
+    "ram_gb": 32,
+    "macos_version": "26.7.3",
+    "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "mlx_version": "0.31.2",
+    "mlx_lm_version": "0.31.3"
+  },
+  "references": [
+    "https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/",
+    "https://developers.google.com/edge/litert-lm/integrations/antigravity"
+  ],
+  "cross_drug_lcp_analysis": {
+    "Panobinostat_vs_Trametinib": {
+      "current_schema_lcp_tokens": 65,
+      "current_schema_prompt_tokens": 4151,
+      "current_schema_shared_pct": 1.57,
+      "hypothetical_source_first_lcp_tokens": 4073,
+      "hypothetical_source_first_shared_pct": 98.12
+    },
+    "Panobinostat_vs_Bortezomib": {
+      "current_schema_lcp_tokens": 65,
+      "current_schema_prompt_tokens": 4139,
+      "current_schema_shared_pct": 1.57,
+      "hypothetical_source_first_lcp_tokens": 4073,
+      "hypothetical_source_first_shared_pct": 98.41
+    },
+    "Panobinostat_vs_Doxorubicin": {
+      "current_schema_lcp_tokens": 65,
+      "current_schema_prompt_tokens": 4180,
+      "current_schema_shared_pct": 1.56,
+      "hypothetical_source_first_lcp_tokens": 4073,
+      "hypothetical_source_first_shared_pct": 97.44
+    }
+  },
+  "greedy_parity_check": {
+    "exact_text_match": false,
+    "can_trim_prompt_cache": false,
+    "base_prefill_s": 2.006,
+    "cache_clone_ms": 0.24,
+    "uncached": {
+      "elapsed_s": 30.137,
+      "ttft_s": 7.567,
+      "prompt_tokens_processed": 4128,
+      "prompt_tps": 555.53,
+      "gen_tokens": 256,
+      "gen_tps": 11.36
+    },
+    "cached": {
+      "elapsed_s": 26.018,
+      "ttft_s": 0.794,
+      "prompt_tokens_processed": 1,
+      "prompt_tps": 6.66,
+      "gen_tokens": 256,
+      "gen_tps": 10.17
+    },
+    "n_up": 64,
+    "n_down": 64
+  },
+  "consensus_replicates_T0.7": {
+    "total_uncached_s": 127.15,
+    "total_cached_s": 115.24,
+    "prefill_saved_s": 11.91,
+    "wall_clock_speedup": 1.103,
+    "base_prefill_s": 1.722,
+    "unique_top5_up_sequences": 5,
+    "peak_mlx_gib": 15.36,
+    "phys_footprint_gib": 15.0,
+    "uncached_reps": [
+      {
+        "seed": 42,
+        "elapsed_s": 26.822,
+        "ttft_s": 3.421,
+        "gen_tps": 10.95,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSP90AA1",
+          "AREG",
+          "MKI67",
+          "TFPI2",
+          "ZSWIM6"
+        ]
+      },
+      {
+        "seed": 43,
+        "elapsed_s": 25.485,
+        "ttft_s": 2.296,
+        "gen_tps": 11.05,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSPA5",
+          "HSP90B1",
+          "PDIA4",
+          "CALR",
+          "EXT1"
+        ]
+      },
+      {
+        "seed": 44,
+        "elapsed_s": 25.354,
+        "ttft_s": 2.367,
+        "gen_tps": 11.15,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSPA5",
+          "H1-0",
+          "H3-3B",
+          "HSP90B1",
+          "HSP90AA1"
+        ]
+      },
+      {
+        "seed": 45,
+        "elapsed_s": 25.205,
+        "ttft_s": 2.322,
+        "gen_tps": 11.21,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSP90AA1",
+          "H1-0",
+          "LRPPRC",
+          "HSPA5",
+          "RPL26"
+        ]
+      },
+      {
+        "seed": 46,
+        "elapsed_s": 24.274,
+        "ttft_s": 2.259,
+        "gen_tps": 11.65,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "H1-0",
+          "HSP90AA1",
+          "AREG",
+          "LRPPRC",
+          "H3-3B"
+        ]
+      }
+    ],
+    "cached_reps": [
+      {
+        "seed": 42,
+        "clone_ms": 0.12,
+        "elapsed_s": 23.319,
+        "ttft_s": 0.538,
+        "gen_tps": 11.26,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSP90AA1",
+          "AREG",
+          "MKI67",
+          "TFPI2",
+          "ZSWIM6"
+        ]
+      },
+      {
+        "seed": 43,
+        "clone_ms": 0.23,
+        "elapsed_s": 22.543,
+        "ttft_s": 0.328,
+        "gen_tps": 11.54,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSPA5",
+          "HSP90B1",
+          "PDIA4",
+          "CALR",
+          "EXT1"
+        ]
+      },
+      {
+        "seed": 44,
+        "clone_ms": 0.18,
+        "elapsed_s": 22.362,
+        "ttft_s": 0.3,
+        "gen_tps": 11.62,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSPA5",
+          "H1-0",
+          "H3-3B",
+          "HSP90B1",
+          "HSP90AA1"
+        ]
+      },
+      {
+        "seed": 45,
+        "clone_ms": 0.17,
+        "elapsed_s": 23.195,
+        "ttft_s": 0.277,
+        "gen_tps": 11.18,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "HSP90AA1",
+          "H1-0",
+          "LRPPRC",
+          "HSPA5",
+          "RPL26"
+        ]
+      },
+      {
+        "seed": 46,
+        "clone_ms": 0.18,
+        "elapsed_s": 22.03,
+        "ttft_s": 0.288,
+        "gen_tps": 11.79,
+        "n_up": 64,
+        "n_down": 64,
+        "top5_up": [
+          "H1-0",
+          "HSP90AA1",
+          "AREG",
+          "LRPPRC",
+          "H3-3B"
+        ]
+      }
+    ],
+    "top10_consensus_up": [
+      {
+        "gene": "CALM1",
+        "recurrence": "5/5",
+        "mean_lfc": 0.0802,
+        "std_lfc": 0.0356
+      },
+      {
+        "gene": "HSP90AA1",
+        "recurrence": "5/5",
+        "mean_lfc": 0.2203,
+        "std_lfc": 0.021
+      },
+      {
+        "gene": "H1-0",
+        "recurrence": "5/5",
+        "mean_lfc": 0.1101,
+        "std_lfc": 0.0227
+      },
+      {
+        "gene": "H3-3B",
+        "recurrence": "5/5",
+        "mean_lfc": 0.1176,
+        "std_lfc": 0.011
+      },
+      {
+        "gene": "HSPA5",
+        "recurrence": "5/5",
+        "mean_lfc": 0.0935,
+        "std_lfc": 0.0272
+      },
+      {
+        "gene": "CALM2",
+        "recurrence": "5/5",
+        "mean_lfc": 0.1089,
+        "std_lfc": 0.0261
+      },
+      {
+        "gene": "JPT1",
+        "recurrence": "5/5",
+        "mean_lfc": 0.0944,
+        "std_lfc": 0.0192
+      },
+      {
+        "gene": "SPTAN1",
+        "recurrence": "5/5",
+        "mean_lfc": 0.0599,
+        "std_lfc": 0.0095
+      },
+      {
+        "gene": "PRKDC",
+        "recurrence": "5/5",
+        "mean_lfc": 0.0308,
+        "std_lfc": 0.0161
+      },
+      {
+        "gene": "SAT1",
+        "recurrence": "5/5",
+        "mean_lfc": 0.1095,
+        "std_lfc": 0.0275
+      }
+    ],
+    "top10_consensus_down": [
+      {
+        "gene": "NDRG1",
+        "recurrence": "5/5",
+        "mean_lfc": -0.2235,
+        "std_lfc": 0.0099
+      },
+      {
+        "gene": "MET",
+        "recurrence": "5/5",
+        "mean_lfc": -0.0469,
+        "std_lfc": 0.0283
+      },
+      {
+        "gene": "SMAD3",
+        "recurrence": "5/5",
+        "mean_lfc": -0.1799,
+        "std_lfc": 0.0068
+      },
+      {
+        "gene": "CBLB",
+        "recurrence": "5/5",
+        "mean_lfc": -0.0976,
+        "std_lfc": 0.0425
+      },
+      {
+        "gene": "CA12",
+        "recurrence": "5/5",
+        "mean_lfc": -0.2107,
+        "std_lfc": 0.0137
+      },
+      {
+        "gene": "BIRC6",
+        "recurrence": "5/5",
+        "mean_lfc": -0.0868,
+        "std_lfc": 0.0327
+      },
+      {
+        "gene": "LRP1",
+        "recurrence": "5/5",
+        "mean_lfc": -0.0645,
+        "std_lfc": 0.0449
+      },
+      {
+        "gene": "PARD3",
+        "recurrence": "5/5",
+        "mean_lfc": -0.1325,
+        "std_lfc": 0.0431
+      },
+      {
+        "gene": "SLC25A37",
+        "recurrence": "5/5",
+        "mean_lfc": -0.0343,
+        "std_lfc": 0.0289
+      },
+      {
+        "gene": "IGFBP3",
+        "recurrence": "5/5",
+        "mean_lfc": -0.1015,
+        "std_lfc": 0.017
+      }
+    ]
+  }
+}

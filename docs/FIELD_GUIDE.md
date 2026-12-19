@@ -143,6 +143,23 @@ Because upstream only measured M3 Max (64 GB), we benchmarked `chrispatil/cellge
 
 ---
 
+## 3c. LiteRT-LM, Air-Gapped Antigravity Agents, & Prefix-Caching Analysis
+
+Following Google's December 2026 [LiteRT desktop accelerators](https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/) and [LiteRT-LM + Google Antigravity SDK integration](https://developers.google.com/edge/litert-lm/integrations/antigravity), we benchmarked three follow-on capabilities on Apple M5 (32 GB, macOS 26.7.3):
+
+1. **INT8 `.litertlm` Export & Runtime ([`docs/LITERT_SPIKE.md`](LITERT_SPIKE.md) · [`rung1_m5_litert_wi8.json`](../examples/outputs/rung1_m5_litert_wi8.json)):** `litert-torch==0.11.1` exports `google/cellgemma-e4b` (`282,240` whole-gene tokens + PLE) to a single `7.25 GiB` bundle (`19.96 tok/s`, **`2.59 GiB` physical RAM**, Stage 2 LFC `ρ = 0.9953`, `r = 0.9980` vs. Colab L4 `bfloat16`). **Critical guardrail:** Pass `activation_data_type=litert_lm.ActivationDataType.FLOAT32` (LiteRT-LM's default GPU `fp16` activations trigger the same Gemma 4 `<pad>` collapse as Colab T4). Apple Core AI ANE (`ai-edge-litert-sdk-apple-coreai==2.5.0`) requires macOS 27+ (`macosx_27_0_arm64`).
+2. **Air-Gapped Dual-Local-Model Agent & Offline Grounding ([`docs/OFFLINE_AGENT_SPIKE.md`](OFFLINE_AGENT_SPIKE.md) · [`scripts/offline_grounding.py`](../scripts/offline_grounding.py)):** `Agent(LiteRTAgentConfig(gemma-4-E4B-it-gpu.litertlm))` orchestrates isolated local CellGemma subprocesses with zero cloud API keys (`1.99–2.03 GiB` RAM, `3/3` core skill evals PASS). Pairing with `scripts/offline_grounding.py` (`data/offline/`, `1.05 MB` static MSigDB/GO GMT + 45,633 HGNC symbols + RDKit Kekulé→aromatic SMILES normalization) passes `exercise_cellgemma_skill.py --mode fast --offline` (`7/7 PASS`) with sockets hard-blocked.
+3. **Prefix Caching & Prompt-Ordering Analysis ([`scripts/prefix_cache_bench.py`](../scripts/prefix_cache_bench.py) · [`m5_mlx_prefix_cache_bench.json`](../examples/outputs/m5_mlx_prefix_cache_bench.json)):**
+
+| Regime / Measurement (Apple M5, Tahoe Cell 0, `4,128` prompt tok) | Uncached | Prompt-Cached / Cloned | Takeaway |
+| :--- | :---: | :---: | :--- |
+| **Cross-Drug LCP (Panobinostat vs. Trametinib / Bortezomib / Doxorubicin)** | `4,139–4,180` tok | **`65` tok (`1.56–1.57%`)** shared | `{PERTURBATION}` precedes `Source:` in CellGemma's schema, structurally capping cross-drug prefix sharing at `~1.6%` (reordering `Source:` first would jump sharing to **`4,073` tok / `97.4–98.4%`**). |
+| **Same-Drug `5×` `T=0.7` Consensus (`mlx-lm` BF16, `256` tok)** | `127.15s` (`TTFT 2.26–3.42s`) | **`115.24s`** (`clone 0.12–0.23 ms`, `TTFT 0.28–0.54s`) | **`~7.7×` TTFT cut**, **`1.103×` total speedup**, **5/5 identical seed-for-seed top-5 genes**, `5/5` distinct stochastic runs (`HSP90AA1`/`H1-0`/`H3-3B`/`NDRG1`/`SMAD3`/`CA12` all `5/5` recurrence). Note `can_trim_prompt_cache=False` (Gemma 4 `RotatingKVCache`). |
+| **Same-Drug Consensus (`litert-lm` INT8 Metal GPU `FLOAT32`)** | `8.23s` prefill / rep | **`0.000s` `Session.clone()`** (`20.7 tok/s` dec) | Saves `~74s` prefill across `10×` replicates (`~1.29×` for `512`-tok runs); omit fixed `seed` before cloning so RNG state is not duplicated. |
+| **Same-Drug Batched Consensus (`cellgemma-mlx-tuned`, `B=10 × 1,024` tok)** | `~16.4 min` (L4) | **`63.53s` (`161.2 tok/s`)** | Because autoregressive decode dominates wall clock over prefill, **batched decoding** beats sequential prefix caching by `~4–6×` on Apple Silicon. |
+
+---
+
 ## 4. Progressive 3-Rung "Hello World" Walkthrough
 
 ### Rung 1 — Stage 1 Smoke Test (Panobinostat `0.5 µM`, Tahoe Cell 0)
