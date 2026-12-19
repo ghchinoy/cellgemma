@@ -220,7 +220,7 @@ top_1000 = lambda v: " ".join(decoder_genes[i] for i in np.flatnonzero(v > 0)[np
 source_str, mean_global_str = top_1000(ctrl_expr), top_1000(baseline)
 ```
 
-*Five-point sanity checklist:* (1) Use raw UMI counts—do not double-`log1p` already normalized data. (2) Map Ensembl IDs (`ENSG...`) to uppercase HGNC symbols (`TP53`, `MYC`). (3) Fetch drug SMILES programmatically from PubChem—never from LLM memory. (4) Use `kg_sentences.json` entries for CRISPR/cytokines—never bare gene names. (5) Wrap prompts verbatim with `<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n` and `add_special_tokens=False`.
+*Five-point sanity checklist:* (1) Use raw UMI counts—do not double-`log1p` already normalized data. (2) Map Ensembl IDs (`ENSG...`) to uppercase HGNC symbols (`TP53`, `MYC`). (3) Fetch drug SMILES programmatically from PubChem (or validate proprietary structures offline) and canonicalize to RDKit aromatic SMILES—never guess from LLM memory. (4) Use `kg_sentences.json` entries for CRISPR/cytokines—never bare gene names. (5) Wrap prompts verbatim with `<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n` and `add_special_tokens=False`.
 
 = 4. Single Run vs. Replicate Consensus (`temperature=0.7`)
 
@@ -236,32 +236,35 @@ When comparing multiple drugs on the same control cell, *always inspect Stage 1 
 Keeping unpublished RNA-seq profiles and proprietary compound structures on local hardware is both private and substantially faster than cloud Colab (`$0` cloud cost, zero 180s MCP timeouts):
 
 #figure(
-  image("../examples/outputs/local_vs_colab_comparison.png", width: 98%),
+  image("../examples/outputs/local_vs_colab_comparison.png", width: 88%),
   caption: [Measured decode throughput, memory footprint, and biological ranking fidelity vs. Colab L4 `bfloat16` on Tahoe Cell 0 + Panobinostat `0.5 uM` (`4,128` prompt tokens, greedy).],
 )
 
-#text(size: 8.3pt)[
+#text(size: 7.8pt)[
 #table(
   columns: (1.7fr, 1.0fr, 0.9fr, 1.0fr, 1.5fr),
+  inset: 3.8pt,
   [*Hardware & Runtime*], [*Peak Memory*], [*512-tok Wall*], [*10× 1,024 Consensus*], [*Best Fit*],
   [Colab T4 (4-bit NF4, `bf16` compute)], [`10.9 GB` VRAM], [`~98s` (`5.2 tok/s`)], [`~33 min`], [Free cloud; `+GENE` top-10 drift (`4/10`)],
   [Colab L4 (Native `bfloat16`)], [`15.2 GB` VRAM], [`49.1s` (`10.4 tok/s`)], [`~16.4 min`], [Zero-install cloud reference],
+  [Apple M5 — LiteRT-LM INT8 (`Metal GPU + FLOAT32`)], [*`2.6 GiB`* phys], [`33.9s` (`20.0 tok/s`)], [`~4.5 min` (cloned)], [*8–16 GB / air-gapped laptops* (`ρ=0.995`, `$0`)],
   [Apple M5 — Stock `mlx-lm` 8-bit (`g64`)], [`8.3 GiB` phys], [`30.5s` (`18.9 tok/s`)], [`~9.1 min`], [*Best on 16 GB Macs* (`ρ=0.996–0.998`, `$0`)],
   [Apple M5 (32 GB) — `cellgemma-mlx-tuned` (`bf16` + compact)], [`16.0–19.0 GiB`], [*`20.8s`* (`24.6 tok/s`)], [*`63.5s`* (`161 tok/s`)], [*Best on 32 GB Macs* (100% lossless, `512/512` exact)],
   [Apple M3 Max (64 GB) — `cellgemma-mlx-tuned` (`bf16` + compact)], [`~20+ GiB`], [`~8s` (`66.9 tok/s`)], [*`26.5s`* (`386 tok/s`)], [*High-throughput 100+ compound screens*],
 )
 ]
 
-#v(4pt)
+#v(2pt)
 #callout(
   "Where to Go Next",
   rgb("#eff6ff"),
   rgb("#2563eb"),
   rgb("#1e40af"),
   [
+    #set text(size: 8.6pt)
     - *Zero-code preview (30s):* Official CellGemma Hugging Face Space (`huggingface.co/spaces/google/cellgemma`)
     - *One-click Colab 4-drug + CRISPR notebook:* `notebooks/cellgemma_hello_world.ipynb`
-    - *16 GB Mac local 8-bit MLX benchmark:* `scripts/local_cellgemma_bench.py` & `docs/FIELD_GUIDE.md`
+    - *16 GB Mac local 8-bit MLX & 8–16 GB air-gapped screening:* `scripts/local_cellgemma_bench.py`, `scripts/offline_grounding.py`, & `docs/LITERT_SPIKE.md`
     - *32–64 GB Mac 10× consensus & screening:* `github.com/chrispatil/cellgemma-mlx-tuned`
     - *Offline interactive HTML report (zero install):* `examples/outputs/cellgemma_sample_report.html` (`scripts/render_report.py`)
     - *AI-Agent-assisted screening & Enrichr grounding:* `skills/cellgemma-analyst/SKILL.md`
