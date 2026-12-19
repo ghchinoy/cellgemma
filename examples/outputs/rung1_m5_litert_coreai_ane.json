@@ -1,0 +1,172 @@
+{
+  "spike_id": "cellgemma-oio",
+  "date": "2026-12-19",
+  "model_id": "google/cellgemma-e4b",
+  "dataset": "tahoe",
+  "cell_id": "95_006_105-lib_1873",
+  "perturbation": "Drug name: Panobinostat\nDrug SMILES: Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)NO)cc1\nConcentration: 0.5 uM",
+  "prompt_tokens_expected": 4128,
+  "max_new_tokens": 512,
+  "verdict": {
+    "cellgemma_on_ane": "NO_GO_FP16_PRECISION_COLLAPSE",
+    "orchestrator_on_ane": "GO_WITH_4K_CAPABILITIES_TRIM",
+    "recommended_macos27_split": "Heterogeneous: Gemma 4 Core AI orchestrator on ANE (0.58-0.65 GiB RAM, 40.8 tok/s) + CellGemma simulator on Metal GPU FLOAT32 (2.59 GiB RAM, 19.96 tok/s, Stage 2 LFC rho=0.9953) or MLX BF16/8-bit"
+  },
+  "host": {
+    "chip": "Apple M5",
+    "ram_gb": 32,
+    "macos_version": "27.3",
+    "macos_build": "26C62",
+    "platform": "macOS-27.3-arm64-arm-64bit"
+  },
+  "toolchain": {
+    "litert_torch_nightly": "0.12.0.dev20261219",
+    "ai_edge_litert_nightly": "2.6.0.dev20261218",
+    "ai_edge_litert_sdk_apple_coreai": "2.5.0",
+    "coreai_core": "1.0.0",
+    "litert_lm": "0.21.0",
+    "google_antigravity": "0.1.24"
+  },
+  "references": [
+    "https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/",
+    "https://developers.google.com/edge/litert-lm/integrations/antigravity"
+  ],
+  "export_config": {
+    "target": "npu",
+    "aot_backend": "apple_coreai",
+    "aot_soc_model": "APPLE_SILICON",
+    "quantization_recipe": "dynamic_wi8_afp32",
+    "split_cache": true,
+    "externalize_rope": true,
+    "externalize_embedder": true,
+    "prefill_lengths": [512],
+    "cache_length": 8192,
+    "attention_kv_block_size": 1024,
+    "auxiliary_model_packaged": "TF_LITE_AUX"
+  },
+  "cellgemma_ane_variants": {
+    "coreai_ane_preserve_fp32": {
+      "label": "coreai_ane_preserve_fp32",
+      "apple_coreai_precision": "preserve",
+      "apple_coreai_compute_unit": "neural_engine",
+      "artifact_size_gib": 7.9,
+      "status": "ANE_COMPILE_FAILED",
+      "compile_failure_s": 466.4,
+      "error": "Error Domain=com.apple.appleneuralengine.compiler Code=1 '_ANECompiler : ANECCompile() FAILED' (Code=22: Compiler internal error: Error: MLIR MPS to ANEC conversion failed (default/nonbonded phase))",
+      "root_cause": "precision=preserve keeps quantized activations and outputs in float32 (0 host CAST ops), which Apple Neural Engine cannot write natively."
+    },
+    "coreai_ane_fp16": {
+      "label": "coreai_ane_fp16",
+      "apple_coreai_precision": "fp16",
+      "apple_coreai_compute_unit": "neural_engine",
+      "artifact_size_gib": 7.9,
+      "status": "FP16_REPETITION_COLLAPSE",
+      "cold_load_s": 290.32,
+      "warm_load_s": 15.88,
+      "prefill_s": 28.4,
+      "decode_s": 79.34,
+      "total_infer_s": 107.74,
+      "first_decode_chunk_s": 0.387,
+      "phys_footprint_gib": 1.31,
+      "benchmark_info": {
+        "init_time_in_second": 290.2277,
+        "init_to_first_token_time_in_second": 318.932,
+        "last_decode_token_count": 512,
+        "last_decode_tokens_per_second": 6.4546,
+        "last_prefill_token_count": 4128,
+        "last_prefill_tokens_per_second": 147.557,
+        "time_to_first_token_in_second": 28.1306
+      },
+      "pad_token_count": 0,
+      "n_up": 128,
+      "n_down": 128,
+      "raw_preview": " +UBA52 -PGAM1 +PGAM1 -PGAM1 +UBA52 -PGAM1 +UBA52 -PGAM1 +UBA52 -PGAM1 +UBA52 -PGAM1 +UBA52 -PGAM1 +UBA52 -PGAM1 +UBA52 -PGAM1 +PGAM1 -PGAM1 +PGAM1 -PGAM1 +PGAM1 -PGAM1 +PGAM1 -PGA",
+      "stage1_vs_l4_bf16": {
+        "up": {
+          "top_10": { "overlap": 0, "jaccard": 0.0 },
+          "top_20": { "overlap": 0, "jaccard": 0.0 },
+          "top_50": { "overlap": 0, "jaccard": 0.0 },
+          "top_64": { "overlap": 0, "jaccard": 0.0 },
+          "top_128": { "overlap": 0, "jaccard": 0.0 },
+          "spearman_shared_top_64": { "n_shared": 0, "rho": null },
+          "spearman_shared_top_128": { "n_shared": 0, "rho": null }
+        },
+        "down": {
+          "top_10": { "overlap": 0, "jaccard": 0.0 },
+          "top_20": { "overlap": 0, "jaccard": 0.0 },
+          "top_50": { "overlap": 0, "jaccard": 0.0 },
+          "top_64": { "overlap": 0, "jaccard": 0.0 },
+          "top_128": { "overlap": 0, "jaccard": 0.0 },
+          "spearman_shared_top_64": { "n_shared": 0, "rho": null },
+          "spearman_shared_top_128": { "n_shared": 0, "rho": null }
+        }
+      },
+      "stage2_vs_l4_bf16": {
+        "n_genes_total": 19720,
+        "all_genes_lfc_spearman_rho": 0.9831,
+        "all_genes_lfc_pearson_r": 0.6472,
+        "union_residual_n": 254,
+        "union_residual_delta_spearman_rho": -0.0147,
+        "union_residual_delta_pearson_r": -0.01,
+        "methodological_note": "all_genes_lfc_spearman_rho remains artificially high (0.9831) solely because 19,466 non-residual genes inherit the shared Tahoe mean_delta_global baseline; union_residual_delta_spearman_rho (-0.0147) and Stage 1 Top-128 overlap (0/128) expose the complete FP16 collapse."
+      }
+    }
+  },
+  "official_control_gemma4_e2b_coreai_4k": {
+    "model_file": "gemma-4-E2B-it_coreai_4k.litertlm",
+    "artifact_size_gib": 3.19,
+    "max_context_tokens": 4096,
+    "signatures": ["decode", "verify", "prefill_128"],
+    "kv_cache_layout": "split_cache_combined_layers (sliding ring buffer 512/544 + global 4096, float16)",
+    "direct_litert_lm_npu": {
+      "status": "OK",
+      "cold_compile_load_s": 43.27,
+      "os_cached_load_s": 4.0,
+      "warm_load_s": 1.11,
+      "short_prompt_39tok_decode_tok_s": 40.83,
+      "sustained_200tok_spec_off": {
+        "infer_s": 5.99,
+        "phys_footprint_gib": 0.45,
+        "prefill_tokens": 57,
+        "prefill_tok_s": 476.36,
+        "decode_tokens": 200,
+        "decode_tok_s": 34.13,
+        "ttft_s": 0.149
+      },
+      "sustained_200tok_spec_on": {
+        "infer_s": 5.73,
+        "phys_footprint_gib": 0.45,
+        "prefill_tokens": 57,
+        "prefill_tok_s": 2085.37,
+        "decode_tokens": 200,
+        "decode_tok_s": 35.07,
+        "ttft_s": 0.056
+      }
+    },
+    "antigravity_sdk_npu": {
+      "default_harness_probe": {
+        "status": "CONTEXT_LIMIT_REACHED",
+        "error": "RESOURCE_EXHAUSTED: Input token ids are too long. Exceeding the maximum number of tokens allowed: 4198 >= 4096",
+        "fix": "Pass CapabilitiesConfig(enable_subagents=False, enabled_tools=[]) and CustomSystemInstructions(...) when using 4K Core AI bundles."
+      },
+      "trimmed_harness_spec_off": {
+        "status": "OK",
+        "enable_speculative_decoding": false,
+        "warm_init_s": 2.98,
+        "chat_s": 12.87,
+        "phys_footprint_gib": 0.68,
+        "tools_called": ["lookup_gene_symbol(CDKN1A)"],
+        "response_preview": "CDKN1A (cyclin dependent kinase inhibitor 1A) is important for panobinostat because it is a target for epigenetic modulation, which panobinostat is designed to achieve by inhibiting histone deacetylases (HDACs)."
+      },
+      "trimmed_harness_spec_on": {
+        "status": "OK",
+        "enable_speculative_decoding": true,
+        "warm_init_s": 2.45,
+        "chat_s": 12.21,
+        "phys_footprint_gib": 0.32,
+        "tools_called": ["lookup_gene_symbol(CDKN1A)"],
+        "response_preview": "CDKN1A (cyclin dependent kinase inhibitor 1A) is important for panobinostat because it is a target for epigenetic modulation, which panobinostat is designed to achieve by inhibiting histone deacetylases (HDACs)."
+      }
+    }
+  }
+}
