@@ -82,6 +82,8 @@ def fetch_pubchem_smiles(drug_name: str) -> str:
     )
 ```
 
+> **Critical Chemistry Guardrail (Kekulé vs. RDKit Aromatic SMILES & Air-Gapped Mode):** PubChem REST returns **Kekulé SMILES** (explicit double bonds, e.g., `CC1=C(C2=CC=CC=C2N1)...`, `4,135` tokens for Panobinostat on Tahoe Cell 0), whereas CellGemma's training corpus uses **RDKit canonical aromatic SMILES** (`Cc1[nH]c2ccccc2c1...`, `4,128` tokens). In our empirical testing (`docs/OFFLINE_AGENT_SPIKE.md`), passing Kekulé SMILES shifted Panobinostat's Stage 1 top upregulated hits away from histone markers (`+H1-0`/`+H3-3B`). Always normalize SMILES via RDKit (`Chem.MolToSmiles(mol, canonical=True, isomericSmiles=True)`)—and for proprietary pre-patent compounds, validate locally via `scripts/offline_grounding.py --canonicalize-smiles` or a local CSV (`load_compound_table_offline`) with zero PubChem network egress.
+
 ### B. CRISPR Genetic Knockdowns (`k562`, `hepg2`, `jurkat`, `rpe1`, `norman`, `vcc`)
 Use `Gene knockdown:` followed by the gene's entry from `kg_sentences.json` (bundled in `google/cellgemma-e4b`), **not** a bare gene symbol:
 

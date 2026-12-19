@@ -44,6 +44,7 @@ from safetensors.numpy import load_file
 
 MODEL_ID = "google/cellgemma-e4b"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+LOCAL_FILES_ONLY = False
 
 PREAMBLE = (
     "Examine how the single-cell sample, captured in 'Source:', responds "
@@ -127,7 +128,17 @@ def check_host_preflight() -> tuple[str, dict[str, Any]]:
 
 def check_pubchem_smiles(offline: bool) -> tuple[str, dict[str, Any]]:
     if offline:
-        return "SKIP", {"summary": "Skipped (--offline)"}
+        sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        import offline_grounding as og
+
+        kekule = "CC1=C(C2=CC=CC=C2N1)CCNCC3=CC=C(C=C3)/C=C/C(=O)NO"
+        res = og.validate_and_canonicalize_smiles_offline(kekule)
+        assert res["valid"], f"Offline SMILES validation failed: {res}"
+        return "PASS", {
+            **res,
+            "mode": "offline",
+            "summary": f"Offline SMILES verified ({res['validator']}, normalized={res['was_normalized']})",
+        }
     fetched: dict[str, str] = {}
     for drug in ("Panobinostat", "Trametinib"):
         url = (
@@ -151,9 +162,13 @@ def check_pubchem_smiles(offline: bool) -> tuple[str, dict[str, Any]]:
 
 
 def build_tahoe_cell0() -> tuple[str, list[str], np.ndarray, np.ndarray, str]:
-    controls = json.loads(Path(hf_hub_download(MODEL_ID, "controls_sample.json")).read_text())["tahoe"]
+    controls = json.loads(
+        Path(hf_hub_download(MODEL_ID, "controls_sample.json", local_files_only=LOCAL_FILES_ONLY)).read_text()
+    )["tahoe"]
     mean_deltas = json.loads(
-        Path(hf_hub_download(MODEL_ID, "decoders/tahoe/mean_delta_global.json")).read_text()
+        Path(
+            hf_hub_download(MODEL_ID, "decoders/tahoe/mean_delta_global.json", local_files_only=LOCAL_FILES_ONLY)
+        ).read_text()
     )
     genes = [g.upper() for g in controls["genes"]]
     cell0 = controls["cells"][0]
@@ -186,10 +201,12 @@ def check_prompt_schema_and_tokens() -> tuple[str, dict[str, Any]]:
     from transformers import AutoTokenizer
 
     cell_id, _, _, _, wrapped = build_tahoe_cell0()
-    kg = json.loads(Path(hf_hub_download(MODEL_ID, "kg_sentences.json")).read_text())
+    kg = json.loads(
+        Path(hf_hub_download(MODEL_ID, "kg_sentences.json", local_files_only=LOCAL_FILES_ONLY)).read_text()
+    )
     assert "MYC" in kg and len(kg["MYC"].strip()) > 30, "MYC missing from kg_sentences.json"
 
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=LOCAL_FILES_ONLY)
     ids = tokenizer.encode(wrapped, add_special_tokens=False)
     eot_id = tokenizer.convert_tokens_to_ids("<turn|>")
     assert len(ids) == 4128, f"Expected 4128 prompt tokens, got {len(ids)}"
@@ -266,7 +283,9 @@ def reconstruct_numpy(
 def check_stage2_numpy_decoder() -> tuple[str, dict[str, Any]]:
     _, genes, ctrl_expr, baseline, _ = build_tahoe_cell0()
     gene_to_idx = {g: i for i, g in enumerate(genes)}
-    weights = load_file(hf_hub_download(MODEL_ID, "decoders/tahoe/model.safetensors"))
+    weights = load_file(
+        hf_hub_download(MODEL_ID, "decoders/tahoe/model.safetensors", local_files_only=LOCAL_FILES_ONLY)
+    )
     r1 = json.loads((REPO_ROOT / "examples/outputs/rung1_l4_bf16.json").read_text())["sample_T0.7_seed42"]
     _, pred_lfc, res_vec = reconstruct_numpy(r1["up"], r1["down"], genes, ctrl_expr, baseline, weights)
 
@@ -289,7 +308,19 @@ def check_stage2_numpy_decoder() -> tuple[str, dict[str, Any]]:
 
 def check_pathway_grounding_api(offline: bool) -> tuple[str, dict[str, Any]]:
     if offline:
-        return "SKIP", {"summary": "Skipped (--offline)"}
+        sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        import offline_grounding as og
+
+        res = og.verify_against_enrichr_baselines()
+        return "PASS", {
+            **res,
+            "mode": "offline",
+            "summary": (
+                f"Offline Fisher/BH + HGNC ({res['hgnc_verified_n']} genes): "
+                f"Pano down #1={res['panobinostat_down_hallmark_top3'][0]['term']}, "
+                f"MYC up #1={res['myc_kd_up_hallmark_top1']['term']}"
+            ),
+        }
     url = "https://mygene.info/v3/query?q=symbol:H1-0+OR+symbol:DHRS2+OR+symbol:MDM2&species=human&fields=symbol,name&size=10"
     with urllib.request.urlopen(url, timeout=15) as resp:
         hits = json.loads(resp.read().decode()).get("hits", [])
@@ -309,7 +340,7 @@ def validate_phase_e_report(report_text: str) -> list[str]:
         errors.append("Missing mandatory in silico / wet-lab validation caveat")
     if not any(tok in lower for tok in ("unreplicated", "exploratory", "consensus", "replicates")):
         errors.append("Missing explicit run-mode label (unreplicated/exploratory vs. consensus)")
-    if not any(tok in lower for tok in ("enrichr", "mygene", "adj p", "adjusted p")):
+    if not any(tok in lower for tok in ("enrichr", "mygene", "adj p", "adjusted p", "offline fisher", "msigdb", "hgnc")):
         errors.append("Missing programmatic pathway/gene grounding citation")
     return errors
 
@@ -362,7 +393,9 @@ def check_live_local_mlx_e2e(model_path: str, max_new_tokens: int) -> tuple[str,
         f"Collapsed or invalid Stage 1 output: +{len(up)}/-{len(down)}"
     )
 
-    weights = load_file(hf_hub_download(MODEL_ID, "decoders/tahoe/model.safetensors"))
+    weights = load_file(
+        hf_hub_download(MODEL_ID, "decoders/tahoe/model.safetensors", local_files_only=LOCAL_FILES_ONLY)
+    )
     _, pred_lfc, _ = reconstruct_numpy(up, down, genes, ctrl_expr, baseline, weights)
     peak_gb = round(mx.get_peak_memory() / (1024**3), 2)
     gen_tps = round(last_resp.generation_tps, 2) if last_resp is not None else 0.0
@@ -384,9 +417,15 @@ def main() -> int:
     ap.add_argument("--mode", choices=["fast", "full"], default="fast")
     ap.add_argument("--model-path", default=MODEL_ID, help="Local MLX path or HF ID for --mode full.")
     ap.add_argument("--max-new-tokens", type=int, default=64, help="Stage 1 tokens for --mode full.")
-    ap.add_argument("--offline", action="store_true", help="Skip live PubChem and MyGene.info API checks.")
+    ap.add_argument("--offline", action="store_true", help="Air-gapped mode: zero network egress (local HF cache + offline SMILES/Fisher/HGNC grounding).")
     ap.add_argument("--output", default="", help="Optional path to write JSON exercise receipt.")
     args = ap.parse_args()
+
+    if args.offline:
+        global LOCAL_FILES_ONLY
+        LOCAL_FILES_ONLY = True
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
     checks = [
         timed_check("1. skill_manifest_and_links", check_skill_manifest),

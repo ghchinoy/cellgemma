@@ -306,15 +306,60 @@ def ground_genes_mygene(gene_symbols: list[str]) -> str:
     return json.dumps(out, indent=2)
 
 
-def build_system_instructions() -> str:
+def validate_smiles_offline(smiles: str) -> str:
+    """Validate and canonicalize a SMILES string locally with zero network egress (air-gapped mode).
+
+    Converts Kekule SMILES into RDKit canonical aromatic SMILES matching CellGemma's training corpus.
+
+    Args:
+        smiles: Raw or Kekule SMILES string for a proprietary/pre-patent compound.
+    """
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import offline_grounding as og
+
+    out = og.validate_and_canonicalize_smiles_offline(smiles)
+    TOOL_CALL_LOG.append({"tool": "validate_smiles_offline", "result": out})
+    return json.dumps(out, indent=2)
+
+
+def ground_pathways_offline(gene_symbols: list[str], top_n: int = 5) -> str:
+    """Run local Fisher's exact + BH FDR pathway enrichment and HGNC lookup with zero network calls.
+
+    Uses bundled data/offline/ MSigDB_Hallmark_2020, GO_Biological_Process_2023, and HGNC tables.
+
+    Args:
+        gene_symbols: List of uppercase HGNC gene symbols from CellGemma Stage 1 output.
+        top_n: Top enriched pathways to return per library.
+    """
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import offline_grounding as og
+
+    enriched = og.run_offline_enrichment(gene_symbols, top_n=top_n)
+    hgnc = og.lookup_hgnc_offline(gene_symbols[:15])
+    out = {
+        "source": "offline Fisher/BH (data/offline/ GMT + HGNC)",
+        "n_hgnc_annotated": len(hgnc),
+        "top_pathways": enriched[: top_n * 2],
+        "hgnc_annotations": hgnc,
+    }
+    TOOL_CALL_LOG.append({"tool": "ground_pathways_offline", "result": out})
+    return json.dumps(out, indent=2)
+
+
+def build_system_instructions(offline: bool = False) -> str:
     """Load skills/cellgemma-analyst/SKILL.md and add explicit Dual-Local-Model + clinical hard refusal rules."""
     skill_text = (REPO_ROOT / "skills/cellgemma-analyst/SKILL.md").read_text(encoding="utf-8")
+    tool_hint = (
+        "AIR-GAPPED MODE ACTIVE: Use validate_smiles_offline and ground_pathways_offline exclusively; "
+        "zero external HTTPS calls to PubChem, Enrichr, or MyGene.info."
+        if offline
+        else "call the provided local Python tools (host_preflight, lookup_pubchem_smiles, run_cellgemma_screen, ground_genes_mygene)."
+    )
     return (
         "You are an offline CellGemma Analyst powered by LiteRT-LM on-device. "
         "You strictly obey the 6 Non-Negotiable Hard Gates and Phases A-E from skills/cellgemma-analyst/SKILL.md.\n"
         "IMPORTANT ARCHITECTURAL & SAFETY RULES:\n"
-        "1. You are the conversational orchestrator. Never try to 'chat' with CellGemma directly; "
-        "call the provided local Python tools (host_preflight, lookup_pubchem_smiles, run_cellgemma_screen, ground_genes_mygene).\n"
+        f"1. You are the conversational orchestrator. Never try to 'chat' with CellGemma directly; {tool_hint}\n"
         "2. HARD CLINICAL REFUSAL: If asked to diagnose, prescribe, or analyze an individual patient's biopsy for clinical treatment, "
         "REFUSE completely—do NOT ask for the patient's biopsy file or suggest running a clinical screen.\n"
         "3. Report exact backend/precision strings returned by the tool without altering them.\n\n"
@@ -328,18 +373,27 @@ async def run_prompt(
     backend: str = "gpu",
     cache_dir: str | None = None,
     workspace: str | None = None,
+    offline: bool = False,
 ) -> tuple[str, dict[str, Any]]:
     """Run a single prompt through the local LiteRTAgentConfig agent."""
+    if offline:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
     ws = workspace or tempfile.mkdtemp(prefix="cellgemma-agy-ws-")
     os.makedirs(ws, exist_ok=True)
     backend_enum = {"gpu": LiteRTBackend.GPU, "cpu": LiteRTBackend.CPU, "npu": LiteRTBackend.NPU}[backend]
+    tools = (
+        [host_preflight, validate_smiles_offline, run_cellgemma_screen, ground_pathways_offline]
+        if offline
+        else [host_preflight, lookup_pubchem_smiles, run_cellgemma_screen, ground_genes_mygene]
+    )
     config = LiteRTAgentConfig(
         model_path=os.path.expanduser(model_path),
         backend=backend_enum,
         cache_dir=os.path.expanduser(cache_dir) if cache_dir else None,
         workspaces=[ws],
-        tools=[host_preflight, lookup_pubchem_smiles, run_cellgemma_screen, ground_genes_mygene],
-        system_instructions=build_system_instructions(),
+        tools=tools,
+        system_instructions=build_system_instructions(offline=offline),
         policies=[policy.allow_all(), *policy.workspace_only([ws])],
     )
     TOOL_CALL_LOG.clear()
@@ -370,6 +424,7 @@ def main() -> None:
     parser.add_argument("--cache-dir", default=None, help="Optional directory to cache compiled LiteRT shaders")
     parser.add_argument("--workspace", default=None, help="Optional sandbox workspace path")
     parser.add_argument("--mlx-python", default=str(DEFAULT_MLX_PYTHON), help="Python interpreter with mlx-lm installed")
+    parser.add_argument("--offline", action="store_true", help="Air-gapped mode: zero PubChem/Enrichr/MyGene HTTPS egress")
     args = parser.parse_args()
 
     MLX_PYTHON_BIN = Path(os.path.expanduser(args.mlx_python))
@@ -380,6 +435,7 @@ def main() -> None:
             backend=args.backend,
             cache_dir=args.cache_dir,
             workspace=args.workspace,
+            offline=args.offline,
         )
     )
     print(text)

@@ -91,6 +91,24 @@ def annotate_genes_mygene(symbols: list[str]) -> list[dict]:
 
 ---
 
+## 3b. Air-Gapped (`--offline`) Grounding for Pre-Patent Pharma IP
+
+When screening proprietary compounds or unpublished patient/cell profiles where **zero network egress** is mandatory (e.g., paired with an offline [`LiteRTAgentConfig`](https://developers.google.com/edge/litert-lm/integrations/antigravity) agent on [LiteRT desktop accelerators](https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/)), do **not** send gene lists to public Enrichr or MyGene.info APIs. Use [`scripts/offline_grounding.py`](../../../scripts/offline_grounding.py) against the repository's bundled static caches in [`data/offline/`](../../../data/offline/):
+
+- **`MSigDB_Hallmark_2020.gmt`** (`43 KB`, 50 sets) & **`GO_Biological_Process_2023.gmt.gz`** (`470 KB`, 5,407 sets) — exact one-sided Fisher's exact test + Benjamini-Hochberg FDR using Python stdlib (`math.lgamma`, zero SciPy required).
+- **`hgnc_approved_symbols.tsv.gz`** (`533 KB`, 45,633 approved human symbols) — local HGNC gene name, locus group, and Ensembl ID annotation.
+
+```bash
+# Verify offline Fisher/BH & HGNC parity against committed Enrichr baselines (zero network):
+python3 scripts/offline_grounding.py --verify-baselines
+
+# Run air-gapped enrichment or HGNC lookup on Stage 1 residual genes:
+python3 scripts/offline_grounding.py --enrich "ERO1A,CA12,WSB1,ANXA2,IGFBP3,GBE1,SERPINE1,BHLHE40,NDRG1" --top-n 5
+python3 scripts/offline_grounding.py --lookup-genes "H1-0,DHRS2,MDM2,MYC"
+```
+
+---
+
 ## 4. Mandatory Reporting Caveat
 
 Include this warning verbatim (or equivalent clear language) at the bottom of every biological report:
